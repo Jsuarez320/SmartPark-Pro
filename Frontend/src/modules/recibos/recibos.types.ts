@@ -13,6 +13,7 @@ export interface FiltrosRecibos {
   /** Hasta este día, incluido. */
   hasta?: string;
   limit: number;
+  offset?: number;
 }
 
 export interface Reimpresion {

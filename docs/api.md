@@ -44,9 +44,9 @@ La renovación empieza el día siguiente al vencimiento (o hoy si ya venció). U
 | Método | Ruta | Quién | Descripción |
 |---|---|---|---|
 | `GET` | `/tarifas/vigentes` | todos | Precios vigentes por tipo de vehículo. |
-| `PUT` | `/tarifas/vigentes/{tipo}` | admin | Guarda los precios como una **nueva versión** (la anterior no se modifica). |
+| `PUT` | `/tarifas/vigentes/{tipo}` | todos | Guarda los precios como una **nueva versión** (la anterior no se modifica). |
 | `GET` | `/tarifas/historial/{tipo}` | admin | Todas las versiones. |
-| `GET` / `PUT` | `/tarifas/configuracion` | todos / admin | Gracia, umbral de «por vencer», franja nocturna y jornadas. |
+| `GET` / `PUT` | `/tarifas/configuracion` | todos / todos | Gracia, umbral de «por vencer», franja nocturna y jornadas. El empleado solo puede cambiar los horarios de jornada (403 con cualquier otro campo). |
 | `GET` / `POST` / `DELETE` | `/tarifas/festivos` | todos / admin | Festivos; `POST /tarifas/festivos/precargar/{anio}` carga los oficiales de Colombia. |
 | `POST` | `/tarifas/simular` | todos | Cuánto se cobraría por una estadía (no guarda nada). |
 

@@ -63,7 +63,7 @@ export function FestivosTab() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-border p-5">
+      <section className="rounded-xl border border-border bg-surface p-5">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h3 className="text-lg font-bold text-text-primary">Festivos de {anio}</h3>
@@ -143,7 +143,7 @@ export function FestivosTab() {
         )}
       </section>
 
-      <form onSubmit={alAgregar} className="rounded-xl border border-border p-5">
+      <form onSubmit={alAgregar} className="rounded-xl border border-border bg-surface p-5">
         <h3 className="mb-4 text-lg font-bold text-text-primary">Agregar un festivo</h3>
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-[180px_1fr_auto]">
           <Campo etiqueta="Fecha">

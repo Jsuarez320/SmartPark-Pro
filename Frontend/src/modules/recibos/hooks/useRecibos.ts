@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { hoyISO } from "@/shared/utils/formatters";
 import * as servicio from "../services/recibos.service";
 import type { FiltrosRecibos } from "../recibos.types";
 
@@ -8,6 +9,16 @@ export function useBuscarRecibos(filtros: FiltrosRecibos) {
     queryFn: () => servicio.buscarRecibos(filtros),
     // Mientras se escribe, se muestran los resultados anteriores en vez de parpadear.
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Cobrado hoy. La clave empieza con "recibos": cada cobro la invalida sola. */
+export function useCobrosDeHoy() {
+  const dia = hoyISO();
+  return useQuery({
+    queryKey: ["recibos", "cobros-del-dia", dia],
+    queryFn: () => servicio.obtenerCobrosDelDia(dia),
+    refetchInterval: 60_000,
   });
 }
 

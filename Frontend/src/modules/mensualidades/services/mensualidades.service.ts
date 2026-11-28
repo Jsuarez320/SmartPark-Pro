@@ -3,6 +3,7 @@ import type {
   CrearMensualidadDatos,
   EditarMensualidadDatos,
   EstadoMensualidad,
+  HorariosJornada,
   Mensualidad,
   MensualidadDetalle,
   PreciosMensualidad,
@@ -40,6 +41,12 @@ export async function editarMensualidad(id: string, cambios: EditarMensualidadDa
 /** Registra un pago nuevo y extiende la vigencia (exige caja abierta y medio de pago). */
 export async function renovarMensualidad(id: string, datos: RenovarMensualidadDatos): Promise<RespuestaMensualidad> {
   const { data } = await api.post<RespuestaMensualidad>(`/mensualidades/${id}/renovar`, datos);
+  return data;
+}
+
+/** Horarios configurados de las jornadas (lectura permitida a cualquier usuario autenticado). */
+export async function obtenerHorarios(): Promise<HorariosJornada> {
+  const { data } = await api.get<HorariosJornada>("/tarifas/configuracion");
   return data;
 }
 

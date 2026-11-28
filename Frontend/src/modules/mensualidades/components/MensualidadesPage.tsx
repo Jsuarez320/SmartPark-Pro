@@ -1,230 +1,186 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { BellRing, Loader2, Pencil, Plus, RefreshCw, Search } from "lucide-react";
-import { AvisoImpresion } from "@/shared/components/AvisoImpresion";
+import { CreditCard, Loader2, Search } from "lucide-react";
 import { ErrorBanner } from "@/shared/components/ErrorBanner";
-import { Pestanas } from "@/shared/components/Pestanas";
+import { EncabezadoPagina } from "@/shared/components/panel/EncabezadoPagina";
+import { EstadoVacio } from "@/shared/components/panel/EstadoVacio";
+import { TarjetaDato } from "@/shared/components/panel/TarjetaDato";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { useDebounce } from "@/shared/hooks/useDebounce";
-import { useImprimirRecibo } from "@/shared/printing/useImprimirRecibo";
-import { numeroRecibo } from "@/shared/types/recibo";
-import { formatCurrencyCOP, formatDia, getApiError } from "@/shared/utils/formatters";
-import { useMensualidades, useResumenMensualidades } from "../hooks/useMensualidades";
+import { formatDiaLargo, getApiError } from "@/shared/utils/formatters";
+import { useGestionMensualidades } from "../hooks/useGestionMensualidades";
+import { useHorariosJornada, useMensualidades, useResumenMensualidades } from "../hooks/useMensualidades";
 import {
   NOMBRE_JORNADA,
   NOMBRE_PERIODO,
   type EstadoMensualidad,
-  type Mensualidad,
-  type RespuestaMensualidad,
+  type HorariosJornada,
+  type Jornada,
 } from "../mensualidades.types";
-import { EstadoBadge, textoDias } from "./EstadoBadge";
-import { ModalDetalle } from "./ModalDetalle";
-import { ModalEditar } from "./ModalEditar";
-import { ModalNueva } from "./ModalNueva";
-import { ModalRenovar } from "./ModalRenovar";
+import { ControlAcceso } from "./ControlAcceso";
+import { AvisoCobro, DialogosMensualidad } from "./DialogosMensualidad";
+import { EstadoBadge } from "./EstadoBadge";
 
 type Filtro = "todas" | EstadoMensualidad;
 
-/** Mensualidades: registrar, consultar, editar, renovar y controlar vencimientos. */
+const COLUMNAS = ["Cliente", "Placas", "Plan / Jornada", "Vigencia", "Estado"];
+
+function horarioDe(jornada: Jornada, h: HorariosJornada | undefined): string {
+  if (jornada === "completa") return "Sin restricción de horario";
+  if (!h) return "";
+  return jornada === "manana" ? `${h.jornadaMananaInicio} - ${h.jornadaMananaFin}` : `${h.jornadaTardeInicio} - ${h.jornadaTardeFin}`;
+}
+
+function textoVigencia(dias: number): string {
+  if (dias === 0) return "Vence hoy";
+  if (dias > 0) return `${dias} ${dias === 1 ? "día restante" : "días restantes"}`;
+  return `Vencida hace ${-dias} ${dias === -1 ? "día" : "días"}`;
+}
+
+/** Mensualidades: control de acceso, contadores, listado, registro y renovación. */
 export function MensualidadesPage() {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busqueda, setBusqueda] = useState("");
   const q = useDebounce(busqueda.trim(), 300);
-  const [nueva, setNueva] = useState(false);
-  const [detalleId, setDetalleId] = useState<string | null>(null);
-  const [renovando, setRenovando] = useState<Mensualidad | null>(null);
-  const [editando, setEditando] = useState<Mensualidad | null>(null);
-  const [ultima, setUltima] = useState<RespuestaMensualidad | null>(null);
-  const impresion = useImprimirRecibo();
+  const gestion = useGestionMensualidades();
 
+  // El control de acceso busca en todas; la tabla respeta el filtro.
+  const todas = useMensualidades(undefined, "");
   const lista = useMensualidades(filtro === "todas" ? undefined : filtro, q);
   const resumen = useResumenMensualidades();
+  const horarios = useHorariosJornada();
   const items = lista.data ?? [];
   const r = resumen.data;
-  const alertas = (r?.porVencer ?? 0) + (r?.vencidas ?? 0);
-
-  /** Registrar o renovar cobran: se muestra el resultado y se imprime el recibo del pago. */
-  const alCobrar = (respuesta: RespuestaMensualidad) => {
-    setNueva(false);
-    setRenovando(null);
-    setDetalleId(null);
-    setUltima(respuesta);
-    void impresion.imprimir(respuesta.recibo);
-  };
+  const error = lista.error ?? todas.error;
+  const hayFiltros = Boolean(q) || filtro !== "todas";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-text-primary">Mensualidades</h1>
-          <p className="mt-1 text-sm text-text-muted">Clientes mensuales: registro, renovación y control de vencimientos</p>
-        </div>
-        <Button onClick={() => setNueva(true)} className="gap-2 bg-brand font-semibold text-white shadow-sm hover:bg-brand-hover">
-          <Plus className="size-4" /> Nueva mensualidad
-        </Button>
-      </div>
-
-      {alertas > 0 && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
-          <span className="flex items-center gap-2">
-            <BellRing className="size-4 shrink-0" />
-            {r!.vencidas > 0 && (
-              <span>
-                <strong>{r!.vencidas}</strong> {r!.vencidas === 1 ? "vencida" : "vencidas"}
-              </span>
-            )}
-            {r!.vencidas > 0 && r!.porVencer > 0 && <span>·</span>}
-            {r!.porVencer > 0 && (
-              <span>
-                <strong>{r!.porVencer}</strong> por vencer (en {r!.umbralDias} días o menos)
-              </span>
-            )}
-          </span>
-          <span className="flex gap-2">
-            {r!.vencidas > 0 && (
-              <Button type="button" variant="outline" onClick={() => setFiltro("vencida")} className="h-8 px-3 text-xs">
-                Ver vencidas
-              </Button>
-            )}
-            {r!.porVencer > 0 && (
-              <Button type="button" variant="outline" onClick={() => setFiltro("por_vencer")} className="h-8 px-3 text-xs">
-                Ver por vencer
-              </Button>
-            )}
-          </span>
-        </div>
-      )}
-
-      <AvisoImpresion
-        estado={impresion.estado}
-        onReintentar={() => ultima && void impresion.imprimir(ultima.recibo)}
-        onCerrar={impresion.limpiar}
+      <EncabezadoPagina
+        titulo="Mensualidades"
+        subtitulo="Clientes con pago periódico, renovaciones y control de vencimientos."
+        accion={
+          <Button onClick={gestion.abrirNueva} className="rounded-lg bg-brand font-semibold text-white hover:bg-brand-hover">
+            Registrar mensualidad
+          </Button>
+        }
       />
 
-      {ultima && (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-          <span>
-            {ultima.mensaje}: vigente hasta <strong>{formatDia(ultima.mensualidad.fechaFin)}</strong> · Recibo No.{" "}
-            <Link to={`/recibos?numero=${ultima.recibo.numero}`} className="font-mono font-bold underline">
-              {numeroRecibo(ultima.recibo.numero)}
-            </Link>
-          </span>
-          <button onClick={() => setUltima(null)} className="font-semibold">
-            Cerrar
-          </button>
-        </div>
-      )}
+      <AvisoCobro gestion={gestion} />
+      <ControlAcceso items={todas.data ?? []} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Pestanas
-          etiquetaAccesible="Estado de la mensualidad"
-          valor={filtro}
-          onChange={setFiltro}
-          items={[
-            { valor: "todas", etiqueta: "Todas" },
-            { valor: "vigente", etiqueta: "Vigentes", contador: r?.vigentes },
-            { valor: "por_vencer", etiqueta: "Por vencer", contador: r?.porVencer },
-            { valor: "vencida", etiqueta: "Vencidas", contador: r?.vencidas },
-          ]}
-        />
-        <div className="relative w-full sm:w-72">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <TarjetaDato etiqueta="Total" valor={r ? r.vigentes + r.porVencer + r.vencidas : "—"} />
+        <TarjetaDato etiqueta="Activas" valor={r?.vigentes ?? "—"} claseValor="text-green-700" />
+        <TarjetaDato etiqueta="Por vencer" valor={r?.porVencer ?? "—"} claseValor="text-amber-700" />
+        <TarjetaDato etiqueta="Vencidas" valor={r?.vencidas ?? "—"} claseValor="text-red-700" />
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <div className="relative w-full sm:w-96">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-subtle" />
           <Input
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Placa, tarjeta, nombre o celular"
+            placeholder="Buscar por cliente, placa o tarjeta"
             aria-label="Buscar mensualidades"
-            className="h-10 pl-9"
+            className="h-10 rounded-lg bg-surface pl-9"
           />
         </div>
+        <select
+          value={filtro}
+          onChange={(e) => setFiltro(e.target.value as Filtro)}
+          aria-label="Estado de la mensualidad"
+          className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm sm:w-48"
+        >
+          <option value="todas">Todos los estados</option>
+          <option value="vigente">Activas</option>
+          <option value="por_vencer">Por vencer</option>
+          <option value="vencida">Vencidas</option>
+        </select>
       </div>
 
-      <ErrorBanner mensaje={lista.error ? getApiError(lista.error, "No se pudieron cargar las mensualidades") : null} />
+      <ErrorBanner mensaje={error ? getApiError(error, "No se pudieron cargar las mensualidades") : null} />
 
-      <div className="rounded-xl border border-border bg-surface shadow-sm">
-        {lista.isLoading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-sm text-text-muted">
-            <Loader2 className="size-4 animate-spin" /> Cargando...
-          </div>
-        ) : items.length === 0 ? (
-          <p className="py-12 text-center text-sm text-text-muted">
-            {q || filtro !== "todas" ? "Ninguna mensualidad coincide con el filtro" : "Aún no hay mensualidades registradas"}
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-text-muted">
-                  <th className="px-3 py-3 font-medium">Placa</th>
-                  <th className="px-3 py-3 font-medium">Cliente</th>
-                  <th className="px-3 py-3 font-medium">Tarjeta</th>
-                  <th className="px-3 py-3 font-medium">Periodo</th>
-                  <th className="px-3 py-3 font-medium">Vence</th>
-                  <th className="px-3 py-3 font-medium">Estado</th>
-                  <th className="px-3 py-3 text-right font-medium">Último pago</th>
-                  <th className="px-3 py-3" />
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((m) => (
-                  <tr key={m.id} className="border-b border-border-light">
-                    <td className="px-3 py-3">
-                      <button onClick={() => setDetalleId(m.id)} className="font-bold tracking-wider text-text-primary hover:text-brand">
-                        {m.placa}
-                      </button>
-                      {m.placaAlterna && <p className="text-xs text-text-muted">Alterna: {m.placaAlterna}</p>}
-                    </td>
-                    <td className="px-3 py-3">
-                      <p className="text-text-secondary">{m.cliente}</p>
-                      {m.celular && <p className="text-xs text-text-muted">{m.celular}</p>}
-                    </td>
-                    <td className="px-3 py-3 font-mono text-text-muted">{m.tarjeta ?? "—"}</td>
-                    <td className="px-3 py-3 text-text-secondary">
-                      {NOMBRE_PERIODO[m.periodo]}
-                      <p className="text-xs text-text-muted">Jornada {NOMBRE_JORNADA[m.jornada].toLowerCase()}</p>
-                    </td>
-                    <td className="px-3 py-3">
-                      <p className="font-medium text-text-primary">{formatDia(m.fechaFin)}</p>
-                      <p className="text-xs text-text-muted">{textoDias(m.diasRestantes)}</p>
-                    </td>
-                    <td className="px-3 py-3">
-                      <EstadoBadge estado={m.estado} />
-                    </td>
-                    <td className="px-3 py-3 text-right text-text-secondary">{formatCurrencyCOP(m.valorPagado)}</td>
-                    <td className="px-3 py-3">
-                      <div className="flex justify-end gap-2">
-                        <Button type="button" onClick={() => setRenovando(m)} className="h-8 gap-1.5 bg-brand px-3 text-xs text-white hover:bg-brand-hover">
-                          <RefreshCw className="size-3.5" /> Renovar
-                        </Button>
-                        <Button type="button" variant="outline" onClick={() => setEditando(m)} className="h-8 gap-1.5 px-3 text-xs" aria-label={`Editar ${m.placa}`}>
-                          <Pencil className="size-3.5" /> Editar
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
+      {lista.isLoading ? (
+        <div className="flex items-center justify-center gap-2 py-12 text-sm text-text-muted">
+          <Loader2 className="size-4 animate-spin" /> Cargando...
+        </div>
+      ) : !lista.data ? null : items.length === 0 ? (
+        <EstadoVacio
+          icono={CreditCard}
+          titulo={hayFiltros ? "Sin coincidencias" : "Sin mensualidades"}
+          texto={hayFiltros ? "Ninguna mensualidad coincide con el filtro." : "Las mensualidades registradas aparecerán aquí."}
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border bg-background text-left text-xs uppercase tracking-wide text-text-muted">
+                {COLUMNAS.map((c) => (
+                  <th key={c} className="px-4 py-3 font-medium">
+                    {c}
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                <th className="px-4 py-3 text-right font-medium">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((m) => (
+                <tr key={m.id} className="border-b border-border-light last:border-0">
+                  <td className="px-4 py-3">
+                    <button onClick={() => gestion.verDetalle(m.id)} className="font-semibold text-text-primary hover:text-brand" title="Ver detalle">
+                      {m.cliente}
+                    </button>
+                    <p className="text-xs text-text-muted">
+                      {[m.celular, m.tarjeta && `Tarjeta ${m.tarjeta}`].filter(Boolean).join(" · ") || "—"}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-mono text-text-primary">{m.placa}</p>
+                    {m.placaAlterna && <p className="font-mono text-xs text-text-muted">Alt. {m.placaAlterna}</p>}
+                    <p className="text-xs capitalize text-text-muted">{m.tipoVehiculo}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="text-text-secondary">{NOMBRE_PERIODO[m.periodo]}</p>
+                    <p className="text-xs text-text-muted">Jornada {NOMBRE_JORNADA[m.jornada].toLowerCase()}</p>
+                    <p className="text-xs text-text-subtle">{horarioDe(m.jornada, horarios.data)}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="text-text-secondary">Hasta {formatDiaLargo(m.fechaFin)}</p>
+                    <p className="text-xs text-text-muted">{textoVigencia(m.diasRestantes)}</p>
+                  </td>
+                  <td className="px-4 py-3">
+                    <EstadoBadge estado={m.estado} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => gestion.editar(m)}
+                        aria-label={`Editar ${m.placa}`}
+                        className="h-9 rounded-lg px-3 text-sm font-semibold text-text-muted hover:bg-background hover:text-text-primary"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => gestion.renovar(m)}
+                        aria-label={`Renovar ${m.placa}`}
+                        className="h-9 rounded-lg border border-border bg-surface px-4 text-sm font-semibold text-text-primary hover:bg-background"
+                      >
+                        Renovar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-      <ModalNueva open={nueva} onClose={() => setNueva(false)} onCreada={alCobrar} />
-      <ModalRenovar mensualidad={renovando} onClose={() => setRenovando(null)} onRenovada={alCobrar} />
-      <ModalEditar mensualidad={editando} onClose={() => setEditando(null)} onEditada={() => setEditando(null)} />
-      <ModalDetalle
-        id={detalleId}
-        onClose={() => setDetalleId(null)}
-        onRenovar={(m) => {
-          setDetalleId(null);
-          setRenovando(m);
-        }}
-        onEditar={(m) => {
-          setDetalleId(null);
-          setEditando(m);
-        }}
-      />
+      <DialogosMensualidad gestion={gestion} />
     </div>
   );
 }

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import NegocioError, traducir_errores
 from app.core.festivos_co import festivos_colombia
 from app.models.catalogos import TarifaVersion
+from app.models.usuario import Usuario
 from app.repositories import tarifa_repository as repo
 from app.schemas.tarifa import (
     ConfiguracionCobroIn,
@@ -38,6 +39,11 @@ _DEFAULTS = {
     "jornada_tarde_inicio": "14:00",
     "jornada_tarde_fin": "22:00",
 }
+
+# Parámetros que un empleado (no admin) puede cambiar.
+CAMPOS_JORNADA = frozenset(
+    {"jornada_manana_inicio", "jornada_manana_fin", "jornada_tarde_inicio", "jornada_tarde_fin"}
+)
 
 _CAMPOS_PRECIO = (
     "valor_hora",
@@ -159,12 +165,19 @@ def obtener_configuracion(db: Session) -> ConfiguracionCobroOut:
     )
 
 
+def validar_permiso_configuracion(cambios: dict, es_admin: bool) -> None:
+    """403 si alguien que no es admin intenta cambiar algo distinto de los horarios de jornada."""
+    if not es_admin and not CAMPOS_JORNADA.issuperset(cambios):
+        raise NegocioError(403, "Solo un administrador puede cambiar esos parámetros")
+
+
 def actualizar_configuracion(
-    db: Session, data: ConfiguracionCobroIn, usuario_id: uuid.UUID
+    db: Session, data: ConfiguracionCobroIn, usuario: Usuario
 ) -> ConfiguracionCobroOut:
     cambios = data.model_dump(exclude_none=True)
     if not cambios:
         raise NegocioError(422, "No hay ningún valor para actualizar")
+    validar_permiso_configuracion(cambios, usuario.es_admin)
 
     final = {**obtener_configuracion(db).model_dump(), **cambios}
     if final["nocturna_inicio"] == final["nocturna_fin"]:
@@ -174,7 +187,7 @@ def actualizar_configuracion(
             raise NegocioError(422, f"La jornada de {'mañana' if jornada == 'manana' else 'tarde'} debe terminar después de empezar")
 
     for clave, valor in cambios.items():
-        repo.guardar_configuracion(db, clave, valor, usuario_id)
+        repo.guardar_configuracion(db, clave, valor, usuario.id)
     db.commit()
     return obtener_configuracion(db)
 

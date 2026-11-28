@@ -35,6 +35,10 @@ export function usePreciosMensualidad() {
   return useQuery({ queryKey: ["mensualidades", "precios"], queryFn: servicio.obtenerPrecios });
 }
 
+export function useHorariosJornada() {
+  return useQuery({ queryKey: ["mensualidades", "horarios"], queryFn: servicio.obtenerHorarios });
+}
+
 /** Registrar y renovar cobran: cambian la caja y generan un recibo. */
 function usarInvalidacionDeCobro() {
   const qc = useQueryClient();

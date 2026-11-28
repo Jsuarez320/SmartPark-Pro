@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Loader2, Save } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -68,7 +69,7 @@ export function ParametrosTab() {
 
   return (
     <form onSubmit={enviar} className="space-y-6">
-      <section className="rounded-xl border border-border p-5">
+      <section className="rounded-xl border border-border bg-surface p-5">
         <h3 className="mb-4 text-lg font-bold text-text-primary">Cobro por horas</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo etiqueta="Minutos de gracia" ayuda="Una estadía de hasta estos minutos no se cobra (0 a 60).">
@@ -80,20 +81,19 @@ export function ParametrosTab() {
         </div>
       </section>
 
-      <section className="rounded-xl border border-border p-5">
+      <section className="rounded-xl border border-border bg-surface p-5">
         <h3 className="mb-4 text-lg font-bold text-text-primary">Mensualidades</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo etiqueta="Días para «por vencer»" ayuda="Una mensualidad pasa a «por vencer» cuando le faltan estos días o menos (0 a 30).">
             <Input inputMode="numeric" value={borrador.umbralVencimientoDias} onChange={(e) => cambiar("umbralVencimientoDias", e.target.value.replace(/\D/g, ""))} className="h-11" />
           </Campo>
-          <div />
-          {hora("jornadaMananaInicio", "Jornada de mañana: desde")}
-          {hora("jornadaMananaFin", "Jornada de mañana: hasta")}
-          {hora("jornadaTardeInicio", "Jornada de tarde: desde")}
-          {hora("jornadaTardeFin", "Jornada de tarde: hasta")}
         </div>
         <p className="mt-3 text-xs text-text-subtle">
-          Hora de Colombia. La jornada completa no tiene restricción de horario.
+          Las franjas de mañana y tarde se editan en{" "}
+          <Link to="/horarios" className="font-semibold text-brand underline">
+            Horarios de jornada
+          </Link>
+          .
         </p>
       </section>
 

@@ -32,7 +32,7 @@ export function HistorialTab() {
           <Loader2 className="size-4 animate-spin" /> Cargando historial...
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-text-muted">

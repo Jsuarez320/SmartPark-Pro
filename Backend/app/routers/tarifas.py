@@ -28,7 +28,8 @@ Admin = Annotated[Usuario, Depends(require_role("admin"))]
 DB = Annotated[Session, Depends(get_db)]
 
 # Lectura: cualquier usuario autenticado (el empleado necesita ver precios y festivos).
-# Escritura: solo admin.
+# Escritura: precios y horarios de jornada, cualquier usuario autenticado; el resto de parámetros
+# (lo valida el service), los festivos y el historial de precios, solo admin.
 
 
 # ---------------------------------------------------------------- tarifas
@@ -38,7 +39,7 @@ def vigentes(_: Usuarios, db: DB):
 
 
 @router.put("/vigentes/{tipo}", response_model=TarifaOut)
-def actualizar(tipo: TipoVehiculo, body: TarifaIn, user: Admin, db: DB):
+def actualizar(tipo: TipoVehiculo, body: TarifaIn, user: Usuarios, db: DB):
     """Guarda los precios como una NUEVA versión (la anterior se cierra, no se modifica)."""
     return svc.actualizar_tarifa(db, tipo, body, user.id)
 
@@ -55,8 +56,9 @@ def configuracion(_: Usuarios, db: DB):
 
 
 @router.put("/configuracion", response_model=ConfiguracionCobroOut)
-def actualizar_configuracion(body: ConfiguracionCobroIn, user: Admin, db: DB):
-    return svc.actualizar_configuracion(db, body, user.id)
+def actualizar_configuracion(body: ConfiguracionCobroIn, user: Usuarios, db: DB):
+    """El empleado solo puede cambiar los horarios de jornada."""
+    return svc.actualizar_configuracion(db, body, user)
 
 
 # ---------------------------------------------------------------- festivos

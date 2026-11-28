@@ -27,7 +27,7 @@ export function SimuladorTab() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={enviar} className="rounded-xl border border-border p-5">
+      <form onSubmit={enviar} className="rounded-xl border border-border bg-surface p-5">
         <h3 className="text-lg font-bold text-text-primary">Simulador de cobro</h3>
         <p className="mb-4 text-sm text-text-muted">
           Calcula cuánto se cobraría por una estadía con las tarifas vigentes en la hora de salida. No guarda nada.
@@ -61,7 +61,7 @@ export function SimuladorTab() {
       <ErrorBanner mensaje={simular.isError ? getApiError(simular.error, "No se pudo simular el cobro") : null} />
 
       {r && (
-        <section className="rounded-xl border border-border p-5" aria-live="polite">
+        <section className="rounded-xl border border-border bg-surface p-5" aria-live="polite">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-sm text-text-muted">Total a cobrar</p>

@@ -2,13 +2,14 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppLayout } from "@/routes/AppLayout";
 import { RoleGuard } from "@/routes/RoleGuard";
 import { LoginPage } from "@/modules/auth";
-import { OperacionesPage } from "@/modules/operaciones";
+import { ClientesPorHorasPage } from "@/modules/operaciones";
 import { MensualidadesPage } from "@/modules/mensualidades";
 import { CajaPage } from "@/modules/caja";
 import { RecibosPage } from "@/modules/recibos";
-import { TarifasPage } from "@/modules/tarifas";
+import { HorariosJornadaPage, TarifasPage } from "@/modules/tarifas";
 import { ConfiguracionPage } from "@/modules/configuracion";
 import { DashboardPage } from "@/modules/dashboard";
+import { ResumenDiaPage } from "@/modules/resumen";
 
 export const router = createBrowserRouter([
   {
@@ -19,19 +20,14 @@ export const router = createBrowserRouter([
     path: "/",
     element: <AppLayout />,
     children: [
-      // Entrada y salida en una sola pantalla: todos los usuarios.
-      { index: true, element: <OperacionesPage /> },
+      // Pantallas de todos los usuarios; lo que es solo de administrador lo decide cada una.
+      { index: true, element: <ResumenDiaPage /> },
+      { path: "horas", element: <ClientesPorHorasPage /> },
       { path: "mensualidades", element: <MensualidadesPage /> },
+      { path: "horarios", element: <HorariosJornadaPage /> },
+      { path: "tarifas", element: <TarifasPage /> },
       { path: "caja", element: <CajaPage /> },
       { path: "recibos", element: <RecibosPage /> },
-      {
-        path: "tarifas",
-        element: (
-          <RoleGuard roles={["admin"]}>
-            <TarifasPage />
-          </RoleGuard>
-        ),
-      },
       {
         path: "configuracion",
         element: (

@@ -4,36 +4,36 @@
 
 @layer base {
   :root {
-    --color-brand-primary: #0891b2;
-    --color-brand-hover: #0e7490;
-    --color-brand-light: #ecfeff;
-    --color-brand-dark: #164e63;
+    --color-brand-primary: #1a66ee;
+    --color-brand-hover: #1555cc;
+    --color-brand-light: #eef5ff;
+    --color-brand-dark: #12418f;
 
-    --color-vehicle-auto: #0891b2;
+    --color-vehicle-auto: #1a66ee;
     --color-vehicle-moto: #dc2626;
 
     --color-destructive: #dc2626;
     --color-destructive-foreground: #ffffff;
 
-    --color-background: #f8fafc;
+    --color-background: #f5f6fa;
     --color-surface: #ffffff;
-    --color-border: #e2e8f0;
-    --color-border-light: #f1f5f9;
+    --color-border: #d8dce6;
+    --color-border-light: #eceef3;
 
-    --color-text-primary: #0f172a;
-    --color-text-secondary: #334155;
-    --color-text-muted: #64748b;
-    --color-text-subtle: #94a3b8;
-    --color-text-disabled: #cbd5e1;
+    --color-text-primary: #1e2433;
+    --color-text-secondary: #384152;
+    --color-text-muted: #5f6b85;
+    --color-text-subtle: #8b95ab;
+    --color-text-disabled: #c4cad8;
   }
 
   .dark {
-    --color-brand-primary: #22d3ee;
-    --color-brand-hover: #67e8f9;
-    --color-brand-light: #164e63;
-    --color-brand-dark: #155e75;
+    --color-brand-primary: #3b82f6;
+    --color-brand-hover: #2563eb;
+    --color-brand-light: #172554;
+    --color-brand-dark: #1e40af;
 
-    --color-vehicle-auto: #22d3ee;
+    --color-vehicle-auto: #60a5fa;
     --color-vehicle-moto: #f87171;
 
     --color-destructive: #ef4444;
@@ -61,7 +61,7 @@
   }
 
   ::selection {
-    background-color: rgba(8, 145, 178, 0.2);
+    background-color: rgba(26, 102, 238, 0.2);
     color: var(--color-text-primary);
   }
 }
