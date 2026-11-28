@@ -86,6 +86,14 @@ export interface RespuestaMensualidad {
 /** Precios de mensualidad vigentes por tipo de vehículo (para mostrar el total antes de cobrar). */
 export type PreciosMensualidad = Record<TipoVehiculo, Record<PeriodoMensualidad, number>>;
 
+/** Horario de cada jornada ("HH:MM"). La jornada completa no tiene restricción. */
+export interface HorariosJornada {
+  jornadaMananaInicio: string;
+  jornadaMananaFin: string;
+  jornadaTardeInicio: string;
+  jornadaTardeFin: string;
+}
+
 export const NOMBRE_PERIODO: Record<PeriodoMensualidad, string> = {
   "1_dia": "1 día",
   "15_dias": "15 días",

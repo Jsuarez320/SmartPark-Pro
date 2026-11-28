@@ -24,12 +24,20 @@ export function formatFechaHora(iso: string | undefined | null) {
   });
 }
 
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
 /** "2026-12-22" -> "22 dic 2026". Fecha de calendario: se formatea por texto para evitar desfases de zona horaria. */
 export function formatDia(dia: string | undefined | null) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dia ?? "");
   if (!m) return dia ?? "";
-  const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  return `${m[3]} ${meses[Number(m[2]) - 1]} ${m[1]}`;
+  return `${m[3]} ${MESES[Number(m[2]) - 1]} ${m[1]}`;
+}
+
+/** "2026-12-03" -> "3 de dic de 2026". */
+export function formatDiaLargo(dia: string | undefined | null) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dia ?? "");
+  if (!m) return dia ?? "";
+  return `${Number(m[3])} de ${MESES[Number(m[2]) - 1]} de ${m[1]}`;
 }
 
 /** Fecha y hora completas con año: "22 nov 2026, 10:05 a. m.". */

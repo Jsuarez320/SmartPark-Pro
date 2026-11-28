@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, Printer } from "lucide-react";
+import { Banknote, Loader2, Printer } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { AvisoImpresion } from "@/shared/components/AvisoImpresion";
 import { ErrorBanner } from "@/shared/components/ErrorBanner";
+import { EncabezadoPagina } from "@/shared/components/panel/EncabezadoPagina";
+import { EstadoVacio } from "@/shared/components/panel/EstadoVacio";
 import { useImprimirRecibo } from "@/shared/printing/useImprimirRecibo";
 import { getApiError } from "@/shared/utils/formatters";
 import { useAuthStore } from "@/stores/authStore";
@@ -23,7 +25,11 @@ export function CajaPage() {
   const [cierre, setCierre] = useState<ResumenTurno | null>(null);
   const impresion = useImprimirRecibo();
 
+  // Con la caja cerrada se muestra primero el aviso; el formulario se abre con «Abrir caja».
+  const [abriendo, setAbriendo] = useState(false);
+
   const alCerrar = (resumen: ResumenTurno) => {
+    setAbriendo(false);
     setCierre(resumen);
     const recibo = reciboDeCierre(resumen);
     // Si la impresora falla la caja ya quedó cerrada: se avisa y se puede reimprimir desde Recibos.
@@ -37,12 +43,7 @@ export function CajaPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-text-primary">Caja</h1>
-        <p className="mt-1 text-sm text-text-muted">
-          {esAdmin ? "Administra los turnos de caja y revisa los ingresos" : "Abre y cierra la caja del día"}
-        </p>
-      </div>
+      <EncabezadoPagina titulo="Caja" subtitulo="Resumen del día y cierre con conciliación." />
 
       <ErrorBanner mensaje={error ? getApiError(error, "No se pudo consultar la caja") : null} />
       <AvisoImpresion estado={impresion.estado} onReintentar={reintentar} onCerrar={impresion.limpiar} />
@@ -80,8 +81,19 @@ export function CajaPage() {
           <ResumenTurnoView resumen={turno} />
           <PanelCierre turno={turno} onCerrada={alCerrar} />
         </>
-      ) : (
+      ) : abriendo ? (
         <PanelApertura />
+      ) : error ? null : (
+        <EstadoVacio
+          icono={Banknote}
+          titulo="No hay una caja abierta"
+          texto="Para registrar cobros y hacer el cierre del día primero debes abrir la caja."
+          accion={
+            <Button type="button" onClick={() => setAbriendo(true)} className="rounded-lg bg-brand font-semibold text-white hover:bg-brand-hover">
+              Abrir caja
+            </Button>
+          }
+        />
       )}
 
       {esAdmin && (

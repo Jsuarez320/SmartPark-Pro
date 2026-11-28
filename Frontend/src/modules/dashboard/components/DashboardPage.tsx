@@ -1,5 +1,6 @@
 import { Car, Bike, DollarSign, Users, Clock, Loader2 } from "lucide-react";
 import { formatCurrencyCOP, formatDuracion, formatFechaHora } from "@/shared/utils/formatters";
+import { EncabezadoPagina } from "@/shared/components/panel/EncabezadoPagina";
 import { useDashboard } from "../hooks/useDashboard";
 
 export function DashboardPage() {
@@ -10,10 +11,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-text-primary">Panel de Control</h1>
-        <p className="text-sm text-text-muted mt-1">Resumen general del parqueadero</p>
-      </div>
+      <EncabezadoPagina titulo="Panel de control" subtitulo="Resumen general del parqueadero." />
 
       {error && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive" role="alert">

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuthStore, isAdminRole } from "@/stores/authStore";
+import { useAuthStore } from "@/stores/authStore";
 
 export function useLoginPage() {
   const [username, setUsername] = useState("");
@@ -11,14 +11,13 @@ export function useLoginPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const loading = useAuthStore((s) => s.loading);
   const error = useAuthStore((s) => s.error);
-  const userRole = useAuthStore((s) => s.user?.role);
   const clearError = useAuthStore((s) => s.clearError);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    navigate(isAdminRole(userRole) ? "/dashboard" : "/", { replace: true });
-  }, [isAuthenticated, navigate, userRole]);
+    navigate("/", { replace: true });
+  }, [isAuthenticated, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

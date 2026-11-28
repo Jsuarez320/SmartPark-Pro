@@ -1,7 +1,7 @@
 import type { EstadoMensualidad } from "../mensualidades.types";
 
 const ESTILOS: Record<EstadoMensualidad, { texto: string; clase: string }> = {
-  vigente: { texto: "Vigente", clase: "bg-green-50 text-green-700" },
+  vigente: { texto: "Activa", clase: "bg-green-50 text-green-700" },
   por_vencer: { texto: "Por vencer", clase: "bg-amber-50 text-amber-700" },
   vencida: { texto: "Vencida", clase: "bg-red-50 text-red-700" },
 };
