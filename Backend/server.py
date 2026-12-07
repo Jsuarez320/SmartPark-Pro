@@ -8,6 +8,7 @@ import argparse
 import logging
 import os
 import sys
+import threading
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -44,14 +45,28 @@ def migrate() -> None:
     command.upgrade(config, "head")
 
 
-def serve(port: int) -> None:
+def serve(port: int, stop_on_stdin_close: bool) -> None:
     import uvicorn
 
     from app.main import app
 
     # Solo loopback: la API no debe verse desde la red.
     # log_config=None: uvicorn usa los manejadores de configure_logging().
-    uvicorn.run(app, host="127.0.0.1", port=port, log_config=None)
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None))
+    if stop_on_stdin_close:
+        threading.Thread(target=_stop_when_stdin_closes, args=(server,), daemon=True).start()
+    server.run()
+
+
+def _stop_when_stdin_closes(server) -> None:
+    """Apagado ordenado: quien inició el proceso cierra la entrada (o muere)."""
+    try:
+        # os.read y no sys.stdin: así el hilo no retiene ningún candado al salir.
+        while os.read(0, 1024):
+            pass
+    except OSError:
+        pass
+    server.should_exit = True
 
 
 def main() -> None:
@@ -60,6 +75,7 @@ def main() -> None:
     commands.add_parser("migrate", help="Aplica las migraciones pendientes")
     serve_parser = commands.add_parser("serve", help="Levanta la API")
     serve_parser.add_argument("--port", type=int, default=8000)
+    serve_parser.add_argument("--stop-on-stdin-close", action="store_true")
     args = parser.parse_args()
 
     if getattr(sys, "frozen", False):
@@ -70,7 +86,7 @@ def main() -> None:
         if args.command == "migrate":
             migrate()
         else:
-            serve(args.port)
+            serve(args.port, args.stop_on_stdin_close)
     except Exception:
         logger.exception("Fallo al ejecutar '%s'", args.command)
         sys.exit(1)

@@ -13,6 +13,7 @@ import {
   Settings,
   SlidersHorizontal,
   Sun,
+  Users,
 } from "lucide-react";
 import { useCajaAbierta } from "@/modules/operaciones";
 import { isAdminRole, useAuthStore } from "@/stores/authStore";
@@ -38,6 +39,7 @@ const NAVEGACION: Seccion[] = [
 
 const NAVEGACION_ADMIN: Seccion[] = [
   { to: "/dashboard", etiqueta: "Panel de control", icono: ChartColumn },
+  { to: "/usuarios", etiqueta: "Usuarios", icono: Users },
   { to: "/configuracion", etiqueta: "Configuración", icono: Settings },
 ];
 

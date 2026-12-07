@@ -76,12 +76,25 @@ Variables que Electron debe pasar (Fase 2): `DATABASE_HOST`, `DATABASE_PORT`, `D
 
 **Listo cuando:** abrir, cerrar, matar el proceso y reiniciar el equipo dejan la aplicación usable y los datos intactos.
 
+**Estado (2026-12-07):** implementada en `Frontend/electron/runtime/` y `electron/main.ts`.
+
+- `pnpm test:services`: 8 pruebas contra los binarios reales (primer arranque, cierre, reinicio, cierre forzado, corte de luz, fallos de configuración).
+- Probada dentro de Electron en modo desarrollo con `SMARTPARK_EMBEDDED=1`.
+- Sin probar: la aplicación empaquetada (Smart App Control la bloquea por no estar firmada) y un reinicio real del equipo.
+- Los datos viven en `%LOCALAPPDATA%` y son de la cuenta de Windows: otra cuenta vería una base vacía.
+- Si la app se mata a la fuerza, PostgreSQL queda encendido hasta el siguiente arranque. El instalador debe detenerlo antes de actualizar (Fase 6).
+
 ### Fase 3. Interfaz
 - Servir `dist/` por `app://`.
 - La URL de la API llega por el `preload`, porque el puerto cambia (`shared/api/api.ts`).
 - Endurecer la política de seguridad: quitar `unsafe-eval` en producción.
 
 **Listo cuando:** se puede iniciar sesión y navegar por todas las pantallas en la versión empaquetada.
+
+**Estado (2026-12-07):** implementada. Probada con `SMARTPARK_EMBEDDED=1` (interfaz compilada y servicios propios): inicio de sesión de administrador y empleado, las 9 pantallas, 40 llamadas a la API sin errores, impresión por IPC y cierre ordenado. Falta repetirlo en la versión empaquetada, bloqueada por no estar firmada.
+
+- DevTools y menú de la aplicación desactivados fuera del modo desarrollo.
+- Una instalación nueva deja la impresora en "Solo archivo (pruebas)": hay que elegirla en Configuración al entregar.
 
 ### Fase 4. Usuarios
 Hoy el backend solo tiene inicio de sesión, renovación y cierre. No hay forma de crear usuarios.
@@ -90,6 +103,12 @@ Hoy el backend solo tiene inicio de sesión, renovación y cierre. No hay forma 
 - Pantalla de administración: crear empleados, desactivarlos y cambiar contraseñas.
 
 **Listo cuando:** una instalación nueva se configura por completo desde la aplicación.
+
+**Estado (2026-12-07):** implementada: asistente de primer uso (`/setup`), pantalla Usuarios (`/usuarios`) y migración `l7b3d9a50c61` (correo opcional).
+
+- Probada con el backend ejecutado desde el código fuente: 7 pruebas de reglas y el recorrido de las pantallas.
+- Sin probar en el `.exe`: Smart App Control bloqueó el backend recién compilado. `pnpm test:services` falla en el equipo de desarrollo hasta que se pueda ejecutar.
+- Pendiente de decidir: no hay recuperación si el único administrador olvida su contraseña.
 
 ### Fase 5. Copias de seguridad
 Con la base en el PC de la caja, un disco dañado significa perderlo todo.
@@ -126,6 +145,7 @@ Con la base en el PC de la caja, un disco dañado significa perderlo todo.
 | Riesgo | Mitigación |
 |---|---|
 | El antivirus marca el backend de PyInstaller | Modo carpeta, probar con Defender, firmar si hay certificado |
+| Smart App Control bloquea la aplicación y el instalador sin firma (ocurrió el 2026-12-07 en el equipo de desarrollo) | Certificado de firma de código. Sin él, no funcionará en equipos que tengan esa protección activa |
 | Windows muestra la advertencia de SmartScreen | Certificado de firma de código, o documentar el aviso |
 | Corte de luz con la base abierta | Recuperación propia de PostgreSQL, arranque tolerante y copias |
 | Cambio futuro de versión mayor de PostgreSQL | No cambiarla en actualizaciones normales; si se hace, volcar y restaurar |

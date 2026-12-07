@@ -40,7 +40,8 @@ def _emitir_refresh_token(db: Session, user_id) -> str:
 
 
 def autenticar_usuario(db: Session, username: str, password: str) -> AuthResult | None:
-    usuario = obtener_username(db, username)
+    # Los usuarios nuevos se guardan en minúsculas: "Ana" también debe entrar.
+    usuario = obtener_username(db, username) or obtener_username(db, username.strip().lower())
     if not usuario:
         return None
     if not verificar_password(password, usuario.password_hash):

@@ -15,6 +15,7 @@ from app.routers.mensualidades import router as mensualidades_router
 from app.routers.operaciones import router as operaciones_router
 from app.routers.recibos import router as recibos_router
 from app.routers.tarifas import router as tarifas_router
+from app.routers.usuarios import router as usuarios_router, setup_router
 
 app = FastAPI()
 
@@ -50,6 +51,8 @@ app.include_router(recibos_router)
 app.include_router(caja_router)
 app.include_router(dashboard_router)
 app.include_router(tarifas_router)
+app.include_router(usuarios_router)
+app.include_router(setup_router)
 
 @app.get("/")
 def root():

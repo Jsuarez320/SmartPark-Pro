@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppLayout } from "@/routes/AppLayout";
 import { RoleGuard } from "@/routes/RoleGuard";
-import { LoginPage } from "@/modules/auth";
+import { AccesoPage } from "@/modules/auth";
 import { ClientesPorHorasPage } from "@/modules/operaciones";
 import { MensualidadesPage } from "@/modules/mensualidades";
 import { CajaPage } from "@/modules/caja";
@@ -10,11 +10,12 @@ import { HorariosJornadaPage, TarifasPage } from "@/modules/tarifas";
 import { ConfiguracionPage } from "@/modules/configuracion";
 import { DashboardPage } from "@/modules/dashboard";
 import { ResumenDiaPage } from "@/modules/resumen";
+import { UsuariosPage } from "@/modules/usuarios";
 
 export const router = createBrowserRouter([
   {
     path: "/login",
-    element: <LoginPage />,
+    element: <AccesoPage />,
   },
   {
     path: "/",
@@ -33,6 +34,14 @@ export const router = createBrowserRouter([
         element: (
           <RoleGuard roles={["admin"]}>
             <ConfiguracionPage />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: "usuarios",
+        element: (
+          <RoleGuard roles={["admin"]}>
+            <UsuariosPage />
           </RoleGuard>
         ),
       },

@@ -8,6 +8,8 @@
 interface Window {
   smartpark?: {
     platform: string;
+    /** Backend propio de la app instalada; en desarrollo no viene. */
+    apiUrl?: string;
     printer?: {
       /** Imprime un recibo GUARDADO (ingreso, pago, mensualidad o cierre de caja). No recalcula nada. */
       imprimirRecibo(recibo: import("../types/recibo").ReciboApi): Promise<import("./types").ResultadoImpresion>;
