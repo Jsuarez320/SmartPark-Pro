@@ -6,6 +6,10 @@ __pycache__/
 .git/
 .pytest_cache/
 scripts_validacion_fase3.py
+# Salidas del empaquetado para Windows
+build/
+dist/
+*.ps1
 vendor
 .git
 storage/logs
