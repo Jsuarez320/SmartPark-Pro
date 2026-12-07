@@ -87,7 +87,7 @@ export function ControlAcceso({ items }: { items: Mensualidad[] }) {
           onKeyDown={(e) => {
             if (e.key === "Escape") cambiar("");
           }}
-          placeholder="TC-001 O ABC123"
+          placeholder="ABC123"
           aria-label="Tarjeta o placa"
           maxLength={32}
           autoFocus
