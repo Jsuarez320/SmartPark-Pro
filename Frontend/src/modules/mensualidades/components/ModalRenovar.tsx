@@ -6,10 +6,11 @@ import { Campo, ErrorBanner } from "@/shared/components/ErrorBanner";
 import { MedioPagoSelector } from "@/shared/components/MedioPagoSelector";
 import { Modal } from "@/shared/components/Modal";
 import { formatCurrencyCOP, formatDia, getApiError } from "@/shared/utils/formatters";
-import { useRenovarMensualidad, usePreciosMensualidad } from "../hooks/useMensualidades";
+import { useHorariosJornada, usePreciosMensualidad, useRenovarMensualidad, useRenovarPendiente } from "../hooks/useMensualidades";
 import {
   NOMBRE_JORNADA,
   NOMBRE_PERIODO,
+  etiquetaJornada,
   type Jornada,
   type Mensualidad,
   type MedioPago,
@@ -34,6 +35,8 @@ export function ModalRenovar({ mensualidad, onClose, onRenovada }: ModalRenovarP
   const [referencia, setReferencia] = useState("");
   const renovar = useRenovarMensualidad();
   const precios = usePreciosMensualidad();
+  const horarios = useHorariosJornada();
+  const pendiente = useRenovarPendiente();
 
   // Cada vez que se abre para otra mensualidad, parte de sus valores actuales.
   useEffect(() => {
@@ -43,14 +46,23 @@ export function ModalRenovar({ mensualidad, onClose, onRenovada }: ModalRenovarP
     setMedio("efectivo");
     setReferencia("");
     renovar.reset();
+    pendiente.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mensualidad?.id]);
 
   const precio = mensualidad ? precios.data?.[mensualidad.tipoVehiculo]?.[periodo] : undefined;
 
   const cerrar = () => {
-    if (!renovar.isPending) onClose();
+    if (!renovar.isPending && !pendiente.isPending) onClose();
   };
+
+  /** Extiende el vencimiento por los días de gracia, sin cobrar ni imprimir. */
+  const renovarPendiente = () => {
+    if (!mensualidad) return;
+    pendiente.mutate(mensualidad.id, { onSuccess: onClose });
+  };
+
+  const diasGracia = horarios.data?.diasGraciaPendiente;
 
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +115,7 @@ export function ModalRenovar({ mensualidad, onClose, onRenovada }: ModalRenovarP
               <select value={jornada} onChange={(e) => setJornada(e.target.value as Jornada)} className={SELECT}>
                 {(Object.keys(NOMBRE_JORNADA) as Jornada[]).map((j) => (
                   <option key={j} value={j}>
-                    {NOMBRE_JORNADA[j]}
+                    {etiquetaJornada(j, horarios.data)}
                   </option>
                 ))}
               </select>
@@ -127,7 +139,34 @@ export function ModalRenovar({ mensualidad, onClose, onRenovada }: ModalRenovarP
             )}
           </div>
 
-          <ErrorBanner mensaje={renovar.isError ? getApiError(renovar.error, "No se pudo renovar la mensualidad") : null} />
+          <ErrorBanner
+            mensaje={
+              renovar.isError
+                ? getApiError(renovar.error, "No se pudo renovar la mensualidad")
+                : pendiente.isError
+                  ? getApiError(pendiente.error, "No se pudo registrar la renovación con pago pendiente")
+                  : null
+            }
+          />
+
+          <div className="rounded-xl border border-dashed border-orange-300 bg-orange-50/50 p-4 text-sm">
+            <p className="font-semibold text-orange-800">¿El cliente pagará después?</p>
+            <p className="mt-1 text-orange-800/80">
+              {mensualidad.pendientePago
+                ? "Esta mensualidad ya tiene un pago pendiente: para ponerla al día renueva con pago."
+                : `Extiende el vencimiento ${diasGracia ?? "unos"} días desde la fecha de vencimiento, sin cobrar ahora. Queda como «pendiente de pago» y, al terminar la gracia, vencida.`}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={renovarPendiente}
+              disabled={mensualidad.pendientePago || pendiente.isPending || renovar.isPending}
+              className="mt-3 gap-2 border-orange-300 font-semibold text-orange-800 hover:bg-orange-100"
+            >
+              {pendiente.isPending && <Loader2 className="size-4 animate-spin" />}
+              Renovar con pago pendiente
+            </Button>
+          </div>
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={cerrar} disabled={renovar.isPending}>

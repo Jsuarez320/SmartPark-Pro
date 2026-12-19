@@ -11,7 +11,7 @@ from app.schemas.vehiculo import TipoVehiculo, normalizar_placa
 
 PeriodoMensualidad = Literal["1_dia", "15_dias", "1_mes"]
 Jornada = Literal["manana", "tarde", "completa"]
-EstadoMensualidad = Literal["vigente", "por_vencer", "vencida"]
+EstadoMensualidad = Literal["vigente", "por_vencer", "pendiente_pago", "vencida"]
 
 _CELULAR = re.compile(r"^[0-9+\-\s]{7,20}$")
 
@@ -158,6 +158,9 @@ class MensualidadOut(CamelModel):
     dias_restantes: int
     estado: EstadoMensualidad
     valor_pagado: int
+    # Renovada con pago pendiente: `fecha_fin` ya incluye los días de gracia.
+    pendiente_pago: bool = False
+    gracia_dias: int | None = None
 
 
 class PeriodoPagadoOut(CamelModel):
@@ -188,5 +191,6 @@ class ResumenMensualidades(CamelModel):
 
     vigentes: int
     por_vencer: int
+    pendientes_pago: int = 0
     vencidas: int
     umbral_dias: int

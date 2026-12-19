@@ -12,6 +12,29 @@ export interface MovimientoCaja {
   monto: number;
 }
 
+/** Ingreso o retiro manual de dinero, con su motivo. */
+export interface MovimientoManual {
+  id: string;
+  fecha: string;
+  tipo: "ingreso" | "retiro";
+  medio: MedioPago;
+  monto: number;
+  motivo: string;
+}
+
+/** Bases con las que se abrió la última caja cerrada (se sugieren al abrir la siguiente). */
+export interface UltimaBase {
+  baseEfectivo: number;
+  baseTransferencia: number;
+}
+
+export interface MovimientoManualDatos {
+  tipo: "ingreso" | "retiro";
+  medio: MedioPago;
+  monto: number;
+  motivo: string;
+}
+
 /** Resumen de un turno de caja, abierto (en vivo) o cerrado. Pesos COP. */
 export interface ResumenTurno {
   turnoId: string;
@@ -33,7 +56,13 @@ export interface ResumenTurno {
   movimientosTransferencia: number;
   totalTransacciones: number;
 
-  /** Lo que debería haber: base + cobrado, por medio. */
+  /** Ingresos y retiros manuales (con motivo), por medio de pago. */
+  ingresosManualesEfectivo: number;
+  ingresosManualesTransferencia: number;
+  retirosEfectivo: number;
+  retirosTransferencia: number;
+
+  /** Lo que debería haber: base + cobrado + ingresos manuales − retiros, por medio. */
   esperadoEfectivo: number;
   esperadoTransferencia: number;
 
@@ -47,6 +76,7 @@ export interface ResumenTurno {
 
   /** Detalle: viene en el turno actual, en el detalle de un turno y en el cierre; no en el historial. */
   movimientos: MovimientoCaja[] | null;
+  movimientosManuales: MovimientoManual[] | null;
 }
 
 export interface AbrirCajaDatos {

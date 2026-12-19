@@ -44,6 +44,12 @@ export async function renovarMensualidad(id: string, datos: RenovarMensualidadDa
   return data;
 }
 
+/** Extiende el vencimiento por los días de gracia configurados, sin cobrar (queda «pendiente de pago»). */
+export async function renovarConPagoPendiente(id: string): Promise<Mensualidad> {
+  const { data } = await api.post<Mensualidad>(`/mensualidades/${id}/renovar-pendiente`);
+  return data;
+}
+
 /** Horarios configurados de las jornadas (lectura permitida a cualquier usuario autenticado). */
 export async function obtenerHorarios(): Promise<HorariosJornada> {
   const { data } = await api.get<HorariosJornada>("/tarifas/configuracion");

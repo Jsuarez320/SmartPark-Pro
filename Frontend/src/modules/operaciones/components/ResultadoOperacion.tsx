@@ -2,8 +2,53 @@ import { Link } from "react-router-dom";
 import { ArrowDownToLine, ArrowUpFromLine, BadgeCheck, TriangleAlert } from "lucide-react";
 import { formatCurrencyCOP, formatDuracion, formatFechaHoraCompleta } from "@/shared/utils/formatters";
 import { numeroRecibo } from "@/shared/types/recibo";
-import type { RespuestaOperacion } from "../operaciones.types";
+import type { MensualidadOperacion, RespuestaOperacion } from "../operaciones.types";
 import { DesgloseCobro } from "./DesgloseCobro";
+
+const ESTADO_MENSUALIDAD: Record<MensualidadOperacion["estado"], { texto: string; clase: string }> = {
+  vigente: { texto: "Activa", clase: "bg-green-100 text-green-700" },
+  por_vencer: { texto: "Próxima a vencer", clase: "bg-amber-100 text-amber-700" },
+  pendiente_pago: { texto: "Pendiente de pago", clase: "bg-orange-100 text-orange-700" },
+  vencida: { texto: "Vencida", clase: "bg-red-100 text-red-700" },
+};
+
+function textoDias(dias: number): string {
+  if (dias === 0) return "Vence hoy";
+  if (dias === 1) return "Queda 1 día";
+  if (dias > 1) return `Quedan ${dias} días`;
+  return dias === -1 ? "Venció ayer" : `Venció hace ${-dias} días`;
+}
+
+/** Datos de la mensualidad del vehículo al registrar su entrada o salida. */
+function InfoMensualidad({ info, placa, tipoVehiculo }: { info: MensualidadOperacion; placa: string; tipoVehiculo: string }) {
+  const estado = ESTADO_MENSUALIDAD[info.estado];
+  return (
+    <div className="mt-3 rounded-lg border border-border bg-surface p-3 text-sm" aria-label="Datos de la mensualidad">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-bold text-text-primary">{info.cliente ?? "Cliente"}</p>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${estado.clase}`}>{estado.texto}</span>
+      </div>
+      <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1">
+        <div className="flex justify-between text-text-muted">
+          <dt>Tipo</dt>
+          <dd className="font-medium text-text-secondary">Mensualidad</dd>
+        </div>
+        <div className="flex justify-between text-text-muted">
+          <dt>Vehículo</dt>
+          <dd className="font-medium capitalize text-text-secondary">{tipoVehiculo}</dd>
+        </div>
+        <div className="flex justify-between text-text-muted">
+          <dt>Placa</dt>
+          <dd className="font-mono font-medium text-text-secondary">{placa}</dd>
+        </div>
+        <div className="flex justify-between text-text-muted">
+          <dt>Días restantes</dt>
+          <dd className="font-medium text-text-secondary">{textoDias(info.diasRestantes)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
 
 /** Resultado de la última operación registrada. */
 export function ResultadoOperacion({ resultado }: { resultado: RespuestaOperacion }) {
@@ -60,6 +105,8 @@ export function ResultadoOperacion({ resultado }: { resultado: RespuestaOperacio
           </div>
         )}
       </dl>
+
+      {resultado.mensualidad && <InfoMensualidad info={resultado.mensualidad} placa={resultado.placa} tipoVehiculo={resultado.tipoVehiculo} />}
 
       {resultado.esMensualidad && (
         <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-green-700">

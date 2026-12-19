@@ -14,32 +14,26 @@ export interface RegistrarOperacionDatos {
   totalConfirmado?: number;
 }
 
-export interface TramoCobro {
-  tipo: "normal" | "nocturna" | "festivo";
-  horas: number;
-  valorHora: number;
-  subtotal: number;
-}
-
-export interface PeriodoCobro {
-  inicio: string;
-  fin: string;
-  tramos: TramoCobro[];
-  subtotal: number;
-  tope: number;
-  total: number;
-  topeAplicado: boolean;
-}
-
 /** Desglose del cobro por horas. */
 export interface CobroOperacion {
   tarifaId: number;
   minutosTotales: number;
   minutosCobrados: number;
   horasCobradas: number;
+  bloquesCobrados: number;
+  valorHora: number;
+  valorBloque: number;
   total: number;
-  topeAplicado: boolean;
-  periodos: PeriodoCobro[];
+}
+
+/** Mensualidad de la placa, para mostrarla al registrar su entrada o salida. */
+export interface MensualidadOperacion {
+  cliente: string | null;
+  jornada: "manana" | "tarde" | "completa";
+  fechaFin: string;
+  estado: "vigente" | "por_vencer" | "pendiente_pago" | "vencida";
+  /** Días que faltan para el vencimiento (negativo si ya venció). */
+  diasRestantes: number;
 }
 
 export interface RespuestaOperacion {
@@ -57,6 +51,7 @@ export interface RespuestaOperacion {
   horaEntrada: string;
   horaSalida: string | null;
   cobro: CobroOperacion | null;
+  mensualidad: MensualidadOperacion | null;
   medioPago: MedioPago | null;
   recibo: ReciboApi | null;
 }

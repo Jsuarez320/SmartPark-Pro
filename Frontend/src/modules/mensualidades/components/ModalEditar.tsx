@@ -79,7 +79,7 @@ export function ModalEditar({ mensualidad, onClose, onEditada }: ModalEditarProp
               <Input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} required autoFocus className="h-11" />
             </Campo>
             <Campo etiqueta="Celular">
-              <Input value={celular} onChange={(e) => setCelular(e.target.value)} maxLength={20} inputMode="tel" className="h-11" />
+              <Input value={celular} onChange={(e) => setCelular(e.target.value.replace(/[^\d+\-\s]/g, ""))} maxLength={20} inputMode="tel" className="h-11" />
             </Campo>
             <Campo etiqueta="Placa principal" ayuda={esAdmin ? undefined : "Solo un administrador puede cambiarla."}>
               <Input

@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import Field, field_validator
 
 from app.schemas.base import CamelModel
 from app.schemas.caja import MedioPago
+from app.schemas.mensualidad import EstadoMensualidad, Jornada
 from app.schemas.recibo import ReciboOut
 from app.schemas.tarifa import SimularResponse
 from app.schemas.vehiculo import TipoVehiculo, normalizar_placa
@@ -37,6 +38,17 @@ class RegistrarRequest(CamelModel):
         return v or None
 
 
+class MensualidadInfo(CamelModel):
+    """Datos de la mensualidad del vehículo, para mostrarlos al registrar su entrada o salida."""
+
+    cliente: str | None
+    jornada: Jornada
+    fecha_fin: date
+    estado: EstadoMensualidad
+    # Días que faltan para el vencimiento (negativo si ya venció).
+    dias_restantes: int
+
+
 class RegistrarResponse(CamelModel):
     tipo: Literal["entrada", "salida"]
     # False solo en una salida con valor a cobrar a la que aún le falta el medio de pago (no se guardó nada).
@@ -56,6 +68,8 @@ class RegistrarResponse(CamelModel):
     cobro: CobroOut | None = None
     medio_pago: MedioPago | None = None
     recibo: ReciboOut | None = None
+    # Presente si la placa tiene (o tuvo) mensualidad: estado y días restantes.
+    mensualidad: MensualidadInfo | None = None
 
 
 class PatioItem(CamelModel):

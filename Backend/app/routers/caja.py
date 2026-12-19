@@ -11,9 +11,11 @@ from app.schemas.caja import (
     AbrirTurnoRequest,
     CerrarTurnoRequest,
     Desglose,
+    MovimientoManualRequest,
     Periodo,
     ResumenTurno,
     Transaccion,
+    UltimaBase,
 )
 from app.services import caja_service as svc
 
@@ -34,6 +36,18 @@ def turno(_: Usuarios, db: DB):
 @router.post("/turno/abrir", response_model=ResumenTurno, status_code=status.HTTP_201_CREATED)
 def abrir(body: AbrirTurnoRequest, user: Usuarios, db: DB):
     return svc.abrir_turno(db, body, user.id)
+
+
+@router.get("/ultima-base", response_model=UltimaBase | None)
+def ultima_base(_: Usuarios, db: DB):
+    """Bases de la última caja cerrada, para sugerirlas al abrir (null si no hay ninguna)."""
+    return svc.ultima_base(db)
+
+
+@router.post("/turno/movimientos", response_model=ResumenTurno, status_code=status.HTTP_201_CREATED)
+def movimiento_manual(body: MovimientoManualRequest, user: Usuarios, db: DB):
+    """Registra un ingreso o retiro manual (con motivo) en la caja abierta."""
+    return svc.registrar_movimiento_manual(db, body, user.id)
 
 
 @router.post("/turno/cerrar", response_model=ResumenTurno)

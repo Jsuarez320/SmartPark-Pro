@@ -104,7 +104,7 @@ Hoy el backend solo tiene inicio de sesión, renovación y cierre. No hay forma 
 
 **Listo cuando:** una instalación nueva se configura por completo desde la aplicación.
 
-**Estado (2026-12-07):** implementada: asistente de primer uso (`/setup`), pantalla Usuarios (`/usuarios`) y migración `l7b3d9a50c61` (correo opcional).
+**Estado (2026-12-07):** implementada: asistente de primer uso (`/setup`), pantalla Usuarios (`/usuarios`) y migración `l7b3d9a50c61` (correo opcional). **Actualización:** la pantalla y los endpoints de gestión de usuarios se retiraron (el parqueadero usa una sola cuenta); se conserva el asistente de primer uso y el inicio de sesión.
 
 - Probada con el backend ejecutado desde el código fuente: 7 pruebas de reglas y el recorrido de las pantallas.
 - Sin probar en el `.exe`: Smart App Control bloqueó el backend recién compilado. `pnpm test:services` falla en el equipo de desarrollo hasta que se pueda ejecutar.

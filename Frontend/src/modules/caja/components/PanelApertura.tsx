@@ -1,16 +1,27 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, LockOpen } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Campo, ErrorBanner } from "@/shared/components/ErrorBanner";
 import { InputPesos, aPesos } from "@/shared/components/InputPesos";
 import { getApiError } from "@/shared/utils/formatters";
-import { useAbrirCaja } from "../hooks/useCaja";
+import { useAbrirCaja, useUltimaBase } from "../hooks/useCaja";
 
 /** Apertura de la caja con la base inicial de efectivo y, si aplica, de transferencias. Enter envía. */
 export function PanelApertura() {
   const [efectivo, setEfectivo] = useState("");
   const [transferencia, setTransferencia] = useState("");
   const abrir = useAbrirCaja();
+  const { data: ultima } = useUltimaBase(true);
+  const [sugerida, setSugerida] = useState(false);
+  const [tocado, setTocado] = useState(false);
+
+  // Se sugieren las bases de la apertura anterior (solo si el empleado aún no escribió nada); siguen siendo editables.
+  useEffect(() => {
+    if (!ultima || tocado) return;
+    setEfectivo(ultima.baseEfectivo > 0 ? String(ultima.baseEfectivo) : "");
+    setTransferencia(ultima.baseTransferencia > 0 ? String(ultima.baseTransferencia) : "");
+    setSugerida(ultima.baseEfectivo > 0 || ultima.baseTransferencia > 0);
+  }, [ultima, tocado]);
 
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,12 +44,18 @@ export function PanelApertura() {
 
       <div className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
         <Campo etiqueta="Base inicial de efectivo">
-          <InputPesos value={efectivo} onChange={setEfectivo} placeholder="0" autoFocus className="h-12 text-lg font-bold" />
+          <InputPesos value={efectivo} onChange={(v) => { setTocado(true); setEfectivo(v); }} placeholder="0" autoFocus className="h-12 text-lg font-bold" />
         </Campo>
         <Campo etiqueta="Base inicial de transferencias" ayuda="Opcional. Déjalo vacío si no aplica.">
-          <InputPesos value={transferencia} onChange={setTransferencia} placeholder="0" className="h-12 text-lg font-bold" />
+          <InputPesos value={transferencia} onChange={(v) => { setTocado(true); setTransferencia(v); }} placeholder="0" className="h-12 text-lg font-bold" />
         </Campo>
       </div>
+
+      {sugerida && !tocado && (
+        <p className="mt-3 max-w-2xl text-sm text-text-muted">
+          Valores sugeridos de la apertura anterior. Puedes cambiarlos antes de abrir; no incluyen lo cobrado ese día.
+        </p>
+      )}
 
       <div className="mt-4 max-w-2xl space-y-3">
         <ErrorBanner mensaje={abrir.isError ? getApiError(abrir.error, "No se pudo abrir la caja") : null} />

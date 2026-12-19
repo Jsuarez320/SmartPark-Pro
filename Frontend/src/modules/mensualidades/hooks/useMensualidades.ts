@@ -62,6 +62,15 @@ export function useRenovarMensualidad() {
   });
 }
 
+/** Renovar con pago pendiente no cobra: no toca la caja ni genera recibo. */
+export function useRenovarPendiente() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => servicio.renovarConPagoPendiente(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["mensualidades"] }),
+  });
+}
+
 export function useEditarMensualidad() {
   const qc = useQueryClient();
   return useMutation({

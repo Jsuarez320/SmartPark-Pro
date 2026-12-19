@@ -104,3 +104,35 @@ def test_los_nombres_anteriores_ya_no_se_aceptan():
 def test_apertura_rechaza_valores_invalidos(cuerpo):
     with pytest.raises(ValidationError):
         AbrirTurnoRequest.model_validate(cuerpo)
+
+
+# ------------------------------------------------------------------ movimientos manuales
+def test_esperado_incluye_ingresos_manuales_y_resta_retiros():
+    from app.repositories.caja_repository import TotalesManuales
+    from app.schemas.caja import MovimientoManualRequest  # noqa: F401
+
+    manuales = TotalesManuales(
+        ingresos_efectivo=Decimal(20000), ingresos_transferencia=Decimal(5000),
+        retiros_efectivo=Decimal(30000), retiros_transferencia=Decimal(1000),
+    )
+    r = construir_resumen(turno(), "Ana", None, TOTALES, None, AHORA, manuales=manuales)
+    assert r.esperado_efectivo == 50000 + 130000 + 20000 - 30000
+    assert r.esperado_transferencia == 20000 + 45000 + 5000 - 1000
+    # lo cobrado no cambia por los movimientos manuales
+    assert r.total_recaudado == 175000
+    assert (r.ingresos_manuales_efectivo, r.retiros_efectivo) == (20000, 30000)
+
+
+def test_el_movimiento_manual_exige_motivo_y_monto_positivo():
+    from app.schemas.caja import MovimientoManualRequest
+
+    ok = MovimientoManualRequest(tipo="retiro", monto=5000, motivo="  Pago de aseo ")
+    assert ok.motivo == "Pago de aseo" and ok.medio == "efectivo"
+    for malo in (dict(monto=0, motivo="x"), dict(monto=100, motivo="   "), dict(monto=100, motivo="")):
+        with pytest.raises(ValidationError):
+            MovimientoManualRequest(tipo="ingreso", **malo)
+
+
+def test_sin_movimientos_manuales_el_resumen_queda_igual():
+    r = construir_resumen(turno(), "Ana", None, TOTALES, None, AHORA)
+    assert r.esperado_efectivo == 180000 and r.retiros_efectivo == 0 and r.movimientos_manuales is None

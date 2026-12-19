@@ -1,4 +1,4 @@
-// Primer uso y gestión de usuarios contra el backend empaquetado y una base nueva.
+// Primer uso y acceso de la cuenta única contra el backend empaquetado y una base nueva.
 // Con SMARTPARK_TEST_API_URL apunta a un backend ya levantado (p. ej. desde el código fuente);
 // su base debe estar vacía de usuarios.
 import assert from "node:assert/strict";
@@ -17,15 +17,12 @@ const externalApi = process.env.SMARTPARK_TEST_API_URL;
 const missing = !externalApi && (!existsSync(path.join(pgsql, "bin/pg_ctl.exe")) || !existsSync(path.join(backend, "smartpark-backend.exe")));
 
 const ADMIN = { nombre: "Ana", apellido: "Muñoz", username: "Ana.Admin", password: "clave-segura-1" };
-const EMPLEADO = { nombre: "Luis", apellido: "Pérez", username: "luis", password: "clave-segura-2" };
 
 describe("usuarios", { skip: missing && "faltan los binarios compilados" }, () => {
   let data: string;
   let services: Services;
   let adminToken: string;
   let adminId: string;
-  let empleadoId: string;
-  let empleadoSesion: { access_token: string; refresh_token: string };
 
   before(async () => {
     if (externalApi) return;
@@ -60,7 +57,6 @@ describe("usuarios", { skip: missing && "faltan los binarios compilados" }, () =
     for (const malo of [{ password: "corta" }, { password: "x".repeat(73) }, { username: "con espacio" }, { nombre: "  " }]) {
       assert.equal((await call("POST", "/setup/administrador", { ...ADMIN, ...malo })).status, 422, JSON.stringify(malo));
     }
-    assert.equal((await call("GET", "/usuarios")).status, 401);
   });
 
   it("el primer administrador se crea una sola vez", async () => {
@@ -80,52 +76,13 @@ describe("usuarios", { skip: missing && "faltan los binarios compilados" }, () =
     adminToken = sesion.body.access_token;
   });
 
-  it("el administrador crea empleados y no se repiten nombres de usuario", async () => {
-    const creado = await call("POST", "/usuarios", EMPLEADO, adminToken);
-    assert.equal(creado.status, 201);
-    assert.equal(creado.body.esAdmin, false);
-    empleadoId = creado.body.id;
-
-    assert.equal((await call("POST", "/usuarios", { ...EMPLEADO, username: "LUIS" }, adminToken)).status, 409);
-    // Dos usuarios sin correo conviven (migración de email opcional).
-    assert.equal((await call("GET", "/usuarios", undefined, adminToken)).body.length, 2);
+  it("ya no existe la gestión de usuarios: solo queda la cuenta del primer uso", async () => {
+    for (const [metodo, ruta] of [["GET", "/usuarios"], ["POST", "/usuarios"], ["PUT", `/usuarios/${adminId}/estado`]] as const) {
+      assert.equal((await call(metodo, ruta, metodo === "GET" ? undefined : {}, adminToken)).status, 404, `${metodo} ${ruta}`);
+    }
   });
 
-  it("un empleado no puede gestionar usuarios", async () => {
-    const sesion = await login(EMPLEADO.username, EMPLEADO.password);
-    assert.equal(sesion.status, 200);
-    empleadoSesion = sesion.body;
-    const token = empleadoSesion.access_token;
-    assert.equal((await call("GET", "/usuarios", undefined, token)).status, 403);
-    assert.equal((await call("POST", "/usuarios", { ...EMPLEADO, username: "otro", esAdmin: true }, token)).status, 403);
-    assert.equal((await call("PUT", `/usuarios/${adminId}/password`, { password: "robada-123" }, token)).status, 403);
-  });
-
-  it("desactivar corta el acceso de inmediato", async () => {
-    const respuesta = await call("PUT", `/usuarios/${empleadoId}/estado`, { activo: false }, adminToken);
-    assert.equal(respuesta.body.activo, false);
-
-    assert.equal((await call("GET", "/tarifas/vigentes", undefined, empleadoSesion.access_token)).status, 401);
-    assert.equal((await call("POST", "/auth/refresh", { refresh_token: empleadoSesion.refresh_token })).status, 401);
-    assert.equal((await login(EMPLEADO.username, EMPLEADO.password)).status, 401);
-
-    await call("PUT", `/usuarios/${empleadoId}/estado`, { activo: true }, adminToken);
-    const sesion = await login(EMPLEADO.username, EMPLEADO.password);
-    assert.equal(sesion.status, 200);
-    empleadoSesion = sesion.body;
-  });
-
-  it("nadie se desactiva a sí mismo", async () => {
-    const respuesta = await call("PUT", `/usuarios/${adminId}/estado`, { activo: false }, adminToken);
-    assert.equal(respuesta.status, 409);
-  });
-
-  it("cambiar la contraseña invalida la anterior y las sesiones abiertas", async () => {
-    const respuesta = await call("PUT", `/usuarios/${empleadoId}/password`, { password: "nueva-clave-3" }, adminToken);
-    assert.equal(respuesta.status, 204);
-
-    assert.equal((await call("POST", "/auth/refresh", { refresh_token: empleadoSesion.refresh_token })).status, 401);
-    assert.equal((await login(EMPLEADO.username, EMPLEADO.password)).status, 401);
-    assert.equal((await login(EMPLEADO.username, "nueva-clave-3")).status, 200);
+  it("una contraseña incorrecta no inicia sesión", async () => {
+    assert.equal((await login(ADMIN.username, "otra-clave-9")).status, 401);
   });
 });

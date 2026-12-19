@@ -20,7 +20,7 @@ import { validarRecibo } from "./validarRecibo.js";
 const config: PrinterConfig = {
   ...structuredClone(CONFIG_POR_DEFECTO),
   encabezado: {
-    nombre: "PARQUEADERO SMART PARK",
+    nombre: "PARQUEADERO LA DOCE CON PRIMERA",
     nit: "900.123.456-7",
     horario: "LUNES A VIERNES 6 AM A 8 PM\nSÁBADOS 7 AM A 2 PM",
     direccion: "CL 12 # 1 - 62 LA PLAYA",
@@ -40,6 +40,38 @@ const EJEMPLOS: [string, ReciboGuardado][] = [
   ["cierre de caja", ejemploCierre()],
 ];
 
+/** Cobro como lo guardaban las tarifas antiguas (tope diario, franjas nocturna y festivo). */
+const PAGO_ANTIGUO = {
+  total: 29000,
+  minutosCobrados: 120,
+  horasCobradas: 2,
+  topeAplicado: true,
+  periodos: [
+    {
+      inicio: "2026-11-23T15:00:00.000Z",
+      fin: "2026-11-24T15:00:00.000Z",
+      subtotal: 999_999_999,
+      tope: 25000,
+      total: 25000,
+      topeAplicado: true,
+      tramos: [
+        { tipo: "normal" as const, horas: 1, valorHora: 4000, subtotal: 4000 },
+        { tipo: "nocturna" as const, horas: 2, valorHora: 3500, subtotal: 7000 },
+        { tipo: "festivo" as const, horas: 1, valorHora: 5000, subtotal: 5000 },
+      ],
+    },
+    {
+      inicio: "2026-11-24T15:00:00.000Z",
+      fin: "2026-11-24T16:00:00.000Z",
+      subtotal: 4000,
+      tope: 25000,
+      total: 4000,
+      topeAplicado: false,
+      tramos: [{ tipo: "normal" as const, horas: 1, valorHora: 4000, subtotal: 4000 }],
+    },
+  ],
+};
+
 /** Mismos recibos con datos exagerados para forzar saltos de línea y cifras de 9 dígitos. */
 function extremos(): [string, ReciboGuardado][] {
   const largo = "NOMBRE MUY LARGO ".repeat(8);
@@ -50,8 +82,9 @@ function extremos(): [string, ReciboGuardado][] {
   if (ingreso.tipo !== "ingreso" || pago.tipo !== "pago" || mens.tipo !== "mensualidad" || cierre.tipo !== "cierre_caja") {
     throw new Error("ejemplos inválidos");
   }
-  const periodo = pago.contenido.periodos[0];
   return [
+    // Recibos antiguos (con periodos y tramos) deben seguir imprimiéndose sin desbordar.
+    ["pago antiguo", { ...pago, numero: 999_999_999, contenido: { ...pago.contenido, ...PAGO_ANTIGUO, operador: largo, referencia: largo } }],
     ["ingreso", { ...ingreso, numero: 999_999_999, contenido: { ...ingreso.contenido, operador: largo, aviso: largo, placa: "ABC123XYZ789" } }],
     [
       "pago",
@@ -64,14 +97,10 @@ function extremos(): [string, ReciboGuardado][] {
           referencia: largo,
           total: 999_999_999,
           minutosTotales: 5_000_000,
-          periodos: [
-            { ...periodo, topeAplicado: true, total: 999_999_999, tramos: [
-              { tipo: "normal", horas: 99_999, valorHora: 9_999_999, subtotal: 999_999_999 },
-              { tipo: "nocturna", horas: 99_999, valorHora: 9_999_999, subtotal: 999_999_999 },
-              { tipo: "festivo", horas: 99_999, valorHora: 9_999_999, subtotal: 999_999_999 },
-            ] },
-            periodo,
-          ],
+          horasCobradas: 99_999,
+          bloquesCobrados: 3,
+          valorHora: 9_999_999,
+          valorBloque: 9_999_999,
         },
       },
     ],
@@ -138,10 +167,14 @@ describe("COPIA", () => {
 describe("recibo de ingreso", () => {
   const r = ejemploIngreso();
 
-  it("muestra el tiquete en grande: es el número del recibo", () => {
-    const grande = componerTicket(r, config).find((l) => l.modo === "grande");
-    assert.equal(grande?.texto, "000123");
+  it("muestra la placa en grande y el tiquete (número del recibo) destacado", () => {
+    const lineas = componerTicket(r, config);
+    const grande = lineas.find((l) => l.modo === "grande");
+    assert.equal(grande?.texto, "XZO75");
     assert.equal(grande?.centrado, true);
+    const tiquete = lineas.find((l) => l.texto.includes("Tiquete No"));
+    assert.match(tiquete?.texto ?? "", /000123/);
+    assert.equal(tiquete?.negrita, true);
     assert.equal(numeroRecibo(123), "000123");
   });
 
@@ -152,17 +185,24 @@ describe("recibo de ingreso", () => {
     assert.match(t, /MOTO/);
     assert.match(t, /Cajero\s+: ANA PÉREZ/);
     assert.match(t, /Hora\s+: \$4\.000/);
+    assert.match(t, /Cada 15 min\s+: \$1\.000/);
+    assert.match(t, /Gracia\s+: 5 min/);
+    assert.match(t, /Conserve este recibo/);
+    assert.ok(!t.includes("Nocturna") && !t.includes("Máximo día") && !t.includes("Dom/festivo"));
+  });
+
+  it("un recibo antiguo (tarifas con tope y franjas) se reimprime como se guardó", () => {
+    if (r.tipo !== "ingreso" || !r.contenido.tarifa) throw new Error("ejemplo");
+    const t = unido({
+      ...r,
+      contenido: {
+        ...r.contenido,
+        tarifa: { ...r.contenido.tarifa, valorBloque: undefined, valorDia: 25000, valorHoraFestivo: 5000, nocturnaActiva: true, valorHoraNocturna: 3500 },
+      },
+    });
     assert.match(t, /Dom\/festivo\s+: \$5\.000/);
     assert.match(t, /Nocturna\s+: \$3\.500/);
     assert.match(t, /Máximo día\s+: \$25\.000/);
-    assert.match(t, /Gracia\s+: 5 min/);
-    assert.match(t, /Conserve este recibo/);
-  });
-
-  it("sin tarifa nocturna activa no la imprime", () => {
-    if (r.tipo !== "ingreso" || !r.contenido.tarifa) throw new Error("ejemplo");
-    const t = unido({ ...r, contenido: { ...r.contenido, tarifa: { ...r.contenido.tarifa, nocturnaActiva: false, valorHoraNocturna: null } } });
-    assert.ok(!t.includes("Nocturna"));
   });
 
   it("de una mensualidad: muestra el cliente, la jornada y el vencimiento y no las tarifas", () => {
@@ -195,12 +235,16 @@ describe("recibo de pago", () => {
     const t = lineas.map((l) => l.texto).join("\n");
     assert.match(t, /RECIBO DE PAGO/);
     assert.match(t, /Tiquete No\s*: 000123/);
-    assert.match(t, /Tiempo\s+: 1h 50min/);
-    assert.match(t, /Horas\s+: 2/);
-    assert.match(t, /2 h Hora x \$4\.000\s+\$8\.000/);
+    assert.match(t, /MOTO/);
+    assert.match(t, /Entrada\s+: \d\d\/\d\d\/\d{4}\s+Hora\s+: \d\d:\d\d/);
+    assert.match(t, /Salida\s+: \d\d\/\d\d\/\d{4}\s+Hora\s+: \d\d:\d\d/);
+    assert.match(t, /Tiempo\s+: 1h 10min/);
+    assert.match(t, /1 h x \$4\.000\s+\$4\.000/);
+    assert.match(t, /1 x 15 min x \$1\.000\s+\$1\.000/);
     assert.match(t, /Pago\s+: Efectivo/);
+    assert.equal(lineas.find((l) => l.modo === "grande" && !l.texto.startsWith("TOTAL"))?.texto, "XZO75");
     const total = lineas.find((l) => l.modo === "grande" && l.texto.startsWith("TOTAL"));
-    assert.ok(total && total.texto.endsWith("$8.000") && total.texto.length === 24);
+    assert.ok(total && total.texto.endsWith("$5.000") && total.texto.length === 24);
   });
 
   it("incluye la resolución DIAN solo en el recibo de pago", () => {
@@ -208,33 +252,20 @@ describe("recibo de pago", () => {
     assert.ok(!unido(ejemploIngreso()).includes("Resolución DIAN"));
   });
 
-  it("varios días: numera los periodos y marca el tope diario", () => {
-    const p = c.periodos[0];
-    const t = unido({
-      ...r,
-      contenido: { ...c, periodos: [{ ...p, topeAplicado: true, total: 25000 }, { ...p, total: 4000 }], total: 29000 },
-    } as ReciboGuardado);
+  it("recibo antiguo: numera los periodos, marca el tope diario y muestra las franjas", () => {
+    const t = unido({ ...r, contenido: { ...c, ...PAGO_ANTIGUO } } as ReciboGuardado);
     assert.match(t, /Día 1/);
     assert.match(t, /Día 2/);
     assert.match(t, /Tope del día aplicado\s+\$25\.000/);
-  });
-
-  it("muestra las tarifas por tramo (nocturna y dom/fest)", () => {
-    const p = c.periodos[0];
-    const t = unido({
-      ...r,
-      contenido: {
-        ...c,
-        periodos: [{ ...p, tramos: [
-          { tipo: "normal", horas: 1, valorHora: 4000, subtotal: 4000 },
-          { tipo: "nocturna", horas: 2, valorHora: 3500, subtotal: 7000 },
-          { tipo: "festivo", horas: 1, valorHora: 5000, subtotal: 5000 },
-        ] }],
-      },
-    } as ReciboGuardado);
     assert.match(t, /1 h Hora x \$4\.000/);
     assert.match(t, /2 h Hora nocturna x \$3\.500\s+\$7\.000/);
     assert.match(t, /1 h Hora dom\/fest x \$5\.000/);
+  });
+
+  it("solo horas completas: no imprime la línea de bloques", () => {
+    const t = unido({ ...r, contenido: { ...c, total: 8000, horasCobradas: 2, bloquesCobrados: 0 } } as ReciboGuardado);
+    assert.match(t, /2 h x \$4\.000\s+\$8\.000/);
+    assert.ok(!t.includes("15 min x"));
   });
 
   it("transferencia con referencia", () => {
@@ -244,7 +275,7 @@ describe("recibo de pago", () => {
   });
 
   it("salida sin cobro por gracia o por mensualidad", () => {
-    const gracia = unido({ ...r, contenido: { ...c, total: 0, horasCobradas: 0, periodos: [], medioPago: null, minutosTotales: 3 } } as ReciboGuardado);
+    const gracia = unido({ ...r, contenido: { ...c, total: 0, horasCobradas: 0, bloquesCobrados: 0, medioPago: null, minutosTotales: 3 } } as ReciboGuardado);
     assert.match(gracia, /Dentro del tiempo de gracia/);
     assert.match(gracia, /TOTAL\s+\$0/);
     const mens = unido({ ...r, contenido: { ...c, esMensualidad: true, total: 0, periodos: [], medioPago: null } } as ReciboGuardado);
@@ -261,7 +292,7 @@ describe("recibo de mensualidad", () => {
     assert.match(t, /RECIBO DE MENSUALIDAD/);
     assert.match(t, /Cliente\s+: María Fernanda Gómez/);
     assert.match(t, /Celular\s+: 300 123 4567/);
-    assert.match(t, /Placa\s+: ABC123/);
+    assert.match(t, /^ABC123$/m);
     assert.match(t, /Placa alt\.\s*: XYZ987/);
     assert.match(t, /Tarjeta\s+: T-0001/);
     assert.match(t, /Periodo\s+: 1 mes/);
@@ -285,6 +316,47 @@ describe("recibo de mensualidad", () => {
   });
 });
 
+describe("cierre de caja con movimientos manuales", () => {
+  const base = ejemploCierre();
+  const conManuales = (): ReciboGuardado => {
+    if (base.tipo !== "cierre_caja") throw new Error("ejemplo");
+    return {
+      ...base,
+      contenido: {
+        ...base.contenido,
+        ingresosManualesEfectivo: 5000,
+        retirosEfectivo: 20000,
+        movimientosManuales: [
+          { id: "m1", fecha: "2026-11-23T15:30:00.000Z", tipo: "retiro", medio: "efectivo", monto: 20000, motivo: "Pago de aseo y papelería" },
+          { id: "m2", fecha: "2026-11-23T16:10:00.000Z", tipo: "ingreso", medio: "efectivo", monto: 5000, motivo: "Cambio aportado" },
+        ],
+      },
+    };
+  };
+
+  it("imprime totales, cada movimiento y su motivo", () => {
+    const t = unido(conManuales());
+    assert.match(t, /MOVIMIENTOS MANUALES/);
+    assert.match(t, /Total ingresos\s+\$5\.000/);
+    assert.match(t, /Total retiros\s+\$20\.000/);
+    assert.match(t, /Retiro Ef\.\s+-\$20\.000/);
+    assert.match(t, /Motivo: Pago de aseo y papelería/);
+    assert.match(t, /Ingreso Ef\.\s+\+\$5\.000/);
+  });
+
+  it("un cierre sin movimientos manuales (o anterior a la función) no imprime la sección", () => {
+    assert.ok(!unido(base).includes("MOVIMIENTOS MANUALES"));
+  });
+
+  it("el recibo con movimientos manuales pasa la validación y no desborda el ancho", () => {
+    const r = JSON.parse(JSON.stringify(conManuales()));
+    assert.doesNotThrow(() => validarRecibo(r));
+    for (const l of componerTicket(conManuales(), config)) assert.ok(l.texto.length <= columnasDe(l), l.texto);
+    r.contenido.movimientosManuales[0].tipo = "otro";
+    assert.throws(() => validarRecibo(r), /tipo/);
+  });
+});
+
 describe("cierre de caja", () => {
   const r = ejemploCierre();
   const c = (r as { contenido: ContenidoCierre }).contenido;
@@ -298,7 +370,7 @@ describe("cierre de caja", () => {
     assert.match(t, /Efectivo \(2 mov\.\)\s+\$16\.000/);
     assert.match(t, /Transferencia \(1 mov\.\)\s+\$160\.000/);
     assert.match(t, /TOTAL \(3 movimientos\)\s+\$176\.000/);
-    assert.match(t, /Esperado \(base \+ cobrado\)\s+\$66\.000/);
+    assert.match(t, /Esperado \(con ingresos y retiros\)\s+\$66\.000/);
     assert.match(t, /Contado\s+\$65\.500/);
     assert.match(t, /FALTANTE\s+\$500/);
     assert.match(t, /Transferencias esperadas\s+\$180\.000/);
@@ -340,13 +412,13 @@ describe("encabezado y pie configurables", () => {
     for (const [, recibo] of EJEMPLOS) {
       const t = unido(recibo, vacio);
       assert.ok(!t.includes("NIT"));
-      assert.ok(!t.includes("PARQUEADERO SMART PARK"));
+      assert.ok(!t.includes("PARQUEADERO LA DOCE CON PRIMERA"));
     }
   });
 
   it("el nombre va en negrita y el pie centrado por palabras", () => {
     const lineas = componerTicket(ejemploPago(), config);
-    assert.equal(lineas.find((l) => l.texto === "PARQUEADERO SMART PARK")?.negrita, true);
+    assert.equal(lineas.find((l) => l.texto === "PARQUEADERO LA DOCE CON PRIMERA")?.negrita, true);
     const pie = lineas.filter((l) => l.centrado).map((l) => l.texto);
     assert.ok(pie.includes("NO SE RESPONDE POR CASCOS U OBJETOS DEJADOS EN"));
     assert.ok(pie.includes("EL VEHÍCULO"));
@@ -418,8 +490,9 @@ describe("validación del recibo recibido por IPC", () => {
     ["placa demasiado larga", (r) => (r.contenido.placa = "A".repeat(40)), /placa/],
     ["vehículo inválido", (r) => (r.contenido.tipoVehiculo = "bus"), /tipoVehiculo/],
     ["periodos no es lista", (r) => (r.contenido.periodos = "x"), /periodos/],
-    ["tramo inválido", (r) => (r.contenido.periodos[0].tramos[0].tipo = "otro"), /tipo/],
-    ["demasiados periodos", (r) => (r.contenido.periodos = Array(101).fill(r.contenido.periodos[0])), /periodos/],
+    ["tramo inválido", (r) => { r.contenido.periodos = JSON.parse(JSON.stringify(PAGO_ANTIGUO.periodos)); r.contenido.periodos[0].tramos[0].tipo = "otro"; }, /tipo/],
+    ["demasiados periodos", (r) => (r.contenido.periodos = Array(101).fill(PAGO_ANTIGUO.periodos[0])), /periodos/],
+    ["bloques fuera de rango", (r) => (r.contenido.bloquesCobrados = 5000), /bloquesCobrados/],
   ];
   for (const [nombre, mutar, patron] of rechazos) {
     it(`rechaza: ${nombre}`, () => {

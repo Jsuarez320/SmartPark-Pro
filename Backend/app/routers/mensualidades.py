@@ -63,6 +63,12 @@ def editar(membresia_id: uuid.UUID, body: MensualidadEditar, user: Usuarios, db:
     return svc.editar(db, membresia_id, body, user)
 
 
+@router.post("/{membresia_id}/renovar-pendiente", response_model=MensualidadOut)
+def renovar_pendiente(membresia_id: uuid.UUID, user: Usuarios, db: DB):
+    """Extiende el vencimiento por los días de gracia configurados sin cobrar (queda «pendiente de pago»)."""
+    return svc.renovar_pendiente(db, membresia_id, user)
+
+
 @router.post("/{membresia_id}/renovar", response_model=MensualidadResponse)
 def renovar(membresia_id: uuid.UUID, body: RenovarRequest, user: Usuarios, db: DB):
     """Registra un pago nuevo y extiende la vigencia (exige caja abierta y medio de pago)."""

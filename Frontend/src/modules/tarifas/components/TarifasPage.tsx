@@ -3,16 +3,15 @@ import { EncabezadoPagina } from "@/shared/components/panel/EncabezadoPagina";
 import { Pestanas } from "@/shared/components/Pestanas";
 import { Button } from "@/shared/components/ui/button";
 import { isAdminRole, useAuthStore } from "@/stores/authStore";
-import { FestivosTab } from "./FestivosTab";
 import { HistorialTab } from "./HistorialTab";
 import { ParametrosTab } from "./ParametrosTab";
 import { PreciosTab } from "./PreciosTab";
 import { SimuladorTab } from "./SimuladorTab";
 
-type Seccion = "precios" | "parametros" | "festivos" | "simulador" | "historial";
+type Seccion = "precios" | "parametros" | "simulador" | "historial";
 
 /**
- * Tarifas. Todos los usuarios editan los precios; parámetros de cobro, festivos, simulador e historial
+ * Tarifas. Todos los usuarios editan los precios; parámetros de cobro, simulador e historial
  * son del administrador (el backend también lo exige).
  */
 export function TarifasPage() {
@@ -49,7 +48,6 @@ export function TarifasPage() {
           items={[
             { valor: "precios", etiqueta: "Precios" },
             { valor: "parametros", etiqueta: "Parámetros" },
-            { valor: "festivos", etiqueta: "Festivos" },
             { valor: "simulador", etiqueta: "Simulador" },
             { valor: "historial", etiqueta: "Historial" },
           ]}
@@ -58,7 +56,6 @@ export function TarifasPage() {
 
       {seccion === "precios" && <PreciosTab key={reinicio} />}
       {seccion === "parametros" && <ParametrosTab />}
-      {seccion === "festivos" && <FestivosTab />}
       {seccion === "simulador" && <SimuladorTab />}
       {seccion === "historial" && <HistorialTab />}
     </div>

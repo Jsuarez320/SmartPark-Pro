@@ -32,18 +32,6 @@ class AdministradorInicial(CamelModel):
     password: Password
 
 
-class UsuarioCrear(AdministradorInicial):
-    es_admin: bool = False
-
-
-class UsuarioEstado(CamelModel):
-    activo: bool
-
-
-class UsuarioPassword(CamelModel):
-    password: Password
-
-
 class UsuarioOut(CamelModel):
     id: uuid.UUID
     nombre: str

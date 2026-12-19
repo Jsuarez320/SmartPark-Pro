@@ -9,8 +9,6 @@ import { RecibosPage } from "@/modules/recibos";
 import { HorariosJornadaPage, TarifasPage } from "@/modules/tarifas";
 import { ConfiguracionPage } from "@/modules/configuracion";
 import { DashboardPage } from "@/modules/dashboard";
-import { ResumenDiaPage } from "@/modules/resumen";
-import { UsuariosPage } from "@/modules/usuarios";
 
 export const router = createBrowserRouter([
   {
@@ -22,7 +20,7 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       // Pantallas de todos los usuarios; lo que es solo de administrador lo decide cada una.
-      { index: true, element: <ResumenDiaPage /> },
+      { index: true, element: <Navigate to="/horas" replace /> },
       { path: "horas", element: <ClientesPorHorasPage /> },
       { path: "mensualidades", element: <MensualidadesPage /> },
       { path: "horarios", element: <HorariosJornadaPage /> },
@@ -34,14 +32,6 @@ export const router = createBrowserRouter([
         element: (
           <RoleGuard roles={["admin"]}>
             <ConfiguracionPage />
-          </RoleGuard>
-        ),
-      },
-      {
-        path: "usuarios",
-        element: (
-          <RoleGuard roles={["admin"]}>
-            <UsuariosPage />
           </RoleGuard>
         ),
       },

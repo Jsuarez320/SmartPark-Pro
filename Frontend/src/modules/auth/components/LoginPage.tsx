@@ -24,7 +24,7 @@ export function LoginPage() {
             <Car className="size-8 text-white" />
           </div>
           <h1 className="text-2xl font-bold text-text-primary">
-            SmartPark <span className="text-brand">Pro</span>
+            Parqueadero <span className="text-brand">La Doce con Primera</span>
           </h1>
           <p className="mt-1.5 text-sm text-text-muted">
             Inicie sesión para continuar

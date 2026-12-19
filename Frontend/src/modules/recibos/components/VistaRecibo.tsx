@@ -39,9 +39,10 @@ function Cuerpo({ recibo }: { recibo: ReciboApi }) {
             <>
               <Separador />
               <Fila etiqueta="Hora" valor={formatCurrencyCOP(c.tarifa.valorHora)} />
-              <Fila etiqueta="Dom/festivo" valor={formatCurrencyCOP(c.tarifa.valorHoraFestivo)} />
-              {c.tarifa.nocturnaActiva && c.tarifa.valorHoraNocturna !== null && <Fila etiqueta="Nocturna" valor={formatCurrencyCOP(c.tarifa.valorHoraNocturna)} />}
-              <Fila etiqueta="Máximo día" valor={formatCurrencyCOP(c.tarifa.valorDia)} />
+              {c.tarifa.valorBloque != null && <Fila etiqueta="Cada 15 min" valor={formatCurrencyCOP(c.tarifa.valorBloque)} />}
+              {c.tarifa.valorHoraFestivo != null && <Fila etiqueta="Dom/festivo" valor={formatCurrencyCOP(c.tarifa.valorHoraFestivo)} />}
+              {c.tarifa.nocturnaActiva && c.tarifa.valorHoraNocturna != null && <Fila etiqueta="Nocturna" valor={formatCurrencyCOP(c.tarifa.valorHoraNocturna)} />}
+              {c.tarifa.valorDia != null && <Fila etiqueta="Máximo día" valor={formatCurrencyCOP(c.tarifa.valorDia)} />}
               <Fila etiqueta="Gracia" valor={`${c.tarifa.graciaMinutos} min`} />
             </>
           )}
@@ -67,6 +68,14 @@ function Cuerpo({ recibo }: { recibo: ReciboApi }) {
             <p className="py-1 text-center text-text-secondary">Dentro del tiempo de gracia: salida sin cobro</p>
           ) : (
             <>
+              {c.periodos.length === 0 && c.valorHora != null && (
+                <>
+                  {c.horasCobradas > 0 && <Fila etiqueta={`${c.horasCobradas} h × ${formatCurrencyCOP(c.valorHora)}`} valor={formatCurrencyCOP(c.horasCobradas * c.valorHora)} />}
+                  {(c.bloquesCobrados ?? 0) > 0 && c.valorBloque != null && (
+                    <Fila etiqueta={`${c.bloquesCobrados} × 15 min × ${formatCurrencyCOP(c.valorBloque)}`} valor={formatCurrencyCOP((c.bloquesCobrados ?? 0) * c.valorBloque)} />
+                  )}
+                </>
+              )}
               {c.periodos.map((p, n) => (
                 <div key={p.inicio}>
                   {c.periodos.length > 1 && <p className="mt-1 text-xs font-semibold text-text-muted">Día {n + 1}</p>}

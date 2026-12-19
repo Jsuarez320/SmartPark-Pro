@@ -9,7 +9,7 @@ const PAGE = `<!doctype html><html lang="es"><meta charset="utf-8">
   h1 { margin: 0; font-size: 22px; }
   p { margin: 0; font-size: 13px; color: #94a3b8; }
 </style>
-<h1>SmartPark Pro</h1><p id="status">Iniciando…</p></html>`;
+<h1>Parqueadero La Doce con Primera</h1><p id="status">Iniciando…</p></html>`;
 
 /** Ventana pequeña que informa el avance del arranque. */
 export function createSplash() {

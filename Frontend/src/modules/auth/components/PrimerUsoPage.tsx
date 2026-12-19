@@ -61,7 +61,7 @@ export function PrimerUsoPage() {
           <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand shadow-lg shadow-brand/20">
             <Car className="size-8 text-white" />
           </div>
-          <h1 className="text-2xl font-bold text-text-primary">Bienvenido a SmartPark Pro</h1>
+          <h1 className="text-2xl font-bold text-text-primary">Bienvenido a Parqueadero La Doce con Primera</h1>
           <p className="mt-1.5 text-sm text-text-muted">
             Crea el usuario administrador. Guarda bien la contraseña: solo un administrador puede cambiarla.
           </p>

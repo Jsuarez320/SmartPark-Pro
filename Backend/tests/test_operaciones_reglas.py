@@ -41,14 +41,15 @@ def test_mensualidad_de_un_dia_es_vigente_ese_dia():
     [
         ("completa", 3, 0, True),
         ("completa", 23, 59, True),
-        ("manana", 5, 59, False),
-        ("manana", 6, 0, True),
+        ("manana", 6, 59, False),
+        ("manana", 7, 0, True),
         ("manana", 13, 59, True),
-        ("manana", 14, 0, False),   # el fin es exclusivo: a las 14:00 empieza la tarde
-        ("tarde", 13, 59, False),
-        ("tarde", 14, 0, True),
-        ("tarde", 21, 59, True),
-        ("tarde", 22, 0, False),
+        ("manana", 14, 0, False),   # el fin es exclusivo
+        ("tarde", 11, 59, False),
+        ("tarde", 12, 0, True),     # las jornadas se solapan entre 12:00 y 14:00
+        ("tarde", 13, 0, True),
+        ("tarde", 18, 59, True),
+        ("tarde", 19, 0, False),
     ],
 )
 def test_jornada_con_horario_por_defecto(jornada, hora, minuto, esperado):
@@ -62,8 +63,8 @@ def test_horario_de_jornada_configurable():
 
 
 def test_la_jornada_se_evalua_en_hora_de_colombia():
-    # 11:30 UTC = 06:30 en Colombia → dentro de la mañana aunque en UTC sea mediodía
-    utc = datetime(2026, 11, 23, 11, 30, tzinfo=timezone.utc)
+    # 12:30 UTC = 07:30 en Colombia → dentro de la mañana
+    utc = datetime(2026, 11, 23, 12, 30, tzinfo=timezone.utc)
     assert dentro_de_jornada("manana", utc)
 
 
@@ -80,8 +81,8 @@ def test_hoy_en_colombia_no_es_el_dia_utc():
 # ------------------------------------------------------------------ recibos (snapshot)
 def version(**kw) -> TarifaVersion:
     base = dict(
-        id=7, tipo_vehiculo_id=1, valor_hora=Decimal("4000.00"), valor_dia=Decimal("25000.00"),
-        valor_hora_festivo=Decimal("5000.00"), valor_dia_festivo=Decimal("30000.00"),
+        id=7, tipo_vehiculo_id=1, valor_hora=Decimal("4000.00"), valor_bloque_15=Decimal("1000.00"),
+        valor_dia=Decimal("4000.00"), valor_hora_festivo=Decimal("4000.00"), valor_dia_festivo=Decimal("4000.00"),
         mensualidad_1_dia=Decimal(1), mensualidad_15_dias=Decimal(1), mensualidad_1_mes=Decimal(1),
         nocturna_activa=False, valor_hora_nocturna=None,
     )
@@ -90,15 +91,8 @@ def version(**kw) -> TarifaVersion:
 
 
 def test_snapshot_de_tarifa_en_pesos_enteros():
-    s = snapshot_tarifa(version(nocturna_activa=True, valor_hora_nocturna=Decimal("3500.00")), 5)
-    assert s == {
-        "versionId": 7, "valorHora": 4000, "valorDia": 25000, "valorHoraFestivo": 5000,
-        "valorDiaFestivo": 30000, "nocturnaActiva": True, "valorHoraNocturna": 3500, "graciaMinutos": 5,
-    }
-
-
-def test_snapshot_sin_nocturna():
-    assert snapshot_tarifa(version(), 0)["valorHoraNocturna"] is None
+    s = snapshot_tarifa(version(), 5)
+    assert s == {"versionId": 7, "valorHora": 4000, "valorBloque": 1000, "graciaMinutos": 5}
 
 
 def test_contenido_de_ingreso_es_json_serializable():
@@ -122,14 +116,14 @@ def test_contenido_de_ingreso_de_mensualidad():
 
 
 def test_contenido_de_pago_copia_el_desglose_del_cobro():
-    cobro = {"minutosCobrados": 120, "horasCobradas": 2, "topeAplicado": False, "periodos": [{"total": 8000}]}
+    cobro = {"minutosCobrados": 120, "horasCobradas": 2, "bloquesCobrados": 0, "valorHora": 4000, "valorBloque": 1000, "topeAplicado": False, "periodos": []}
     c = contenido_pago(
         placa="ABC123", tipo_vehiculo="carro", hora_entrada=co(10), hora_salida=co(11, 50), tiquete=42,
         operador="Ana", es_mensualidad=False, medio_pago="efectivo", referencia=None, total=8000,
         minutos_totales=110, cobro=cobro, tarifa=snapshot_tarifa(version(), 5),
     )
     assert (c["tiquete"], c["total"], c["horasCobradas"], c["minutosTotales"]) == (42, 8000, 2, 110)
-    assert c["periodos"] == [{"total": 8000}]
+    assert (c["bloquesCobrados"], c["valorBloque"]) == (0, 1000)
     assert c["tarifa"]["valorHora"] == 4000
 
 

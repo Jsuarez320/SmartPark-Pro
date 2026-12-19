@@ -14,6 +14,10 @@ const isDev = !app.isPackaged;
 // interfaz compilada, servicios propios y sin DevTools.
 const useDevServer = isDev && process.env.SMARTPARK_EMBEDDED !== "1";
 
+// El nombre visible cambió, pero las carpetas de datos conservan "SmartPark Pro" para no dejar
+// huérfanas la base de datos ni la configuración de la impresora de instalaciones existentes.
+app.setPath("userData", path.join(app.getPath("appData"), "SmartPark Pro"));
+
 // Debe declararse antes de que la app esté lista.
 protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
@@ -76,7 +80,7 @@ async function askRetry(message: string, detail: string, retryLabel: string): Pr
   for (;;) {
     const { response } = await dialog.showMessageBox({
       type: "error",
-      title: "SmartPark Pro",
+      title: "Parqueadero La Doce con Primera",
       message,
       detail: detail.slice(0, 600),
       buttons: [retryLabel, "Abrir registros", "Salir"],
@@ -92,7 +96,7 @@ async function askRetry(message: string, detail: string, retryLabel: string): Pr
 async function onBackendExit() {
   if (quitting) return;
   const restart = await askRetry(
-    "El servicio de SmartPark se detuvo",
+    "El servicio del parqueadero se detuvo",
     "Reinicia la aplicación para continuar. Los datos guardados no se pierden.",
     "Reiniciar"
   );
@@ -116,7 +120,7 @@ async function launch() {
       services = undefined;
       if (quitting) return;
       const retry = await askRetry(
-        "No se pudo iniciar SmartPark Pro",
+        "No se pudo iniciar Parqueadero La Doce con Primera",
         error instanceof Error ? error.message : String(error),
         "Reintentar"
       );

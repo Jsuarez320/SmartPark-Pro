@@ -1,7 +1,7 @@
 [project]
 name = "smartpark-pro-backend"
 version = "0.1.0"
-description = "Backend API for SmartPark Pro"
+description = "Backend API del Parqueadero La Doce con Primera"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi==0.124.2",

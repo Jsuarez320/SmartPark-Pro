@@ -39,8 +39,9 @@ export function useOperacion() {
       setPlaca("");
       setError(null);
       refrescar();
-      // Se imprime la entrada y toda salida con cobro. Una salida sin cobro (gracia o mensualidad) no gasta papel.
-      if (r.recibo && (r.tipo === "entrada" || (r.cobro?.total ?? 0) > 0)) void imprimir(r.recibo);
+      // Se imprime toda entrada y toda salida de un cliente por horas (también la que quedó en $0 por la gracia).
+      // Los mensuales no imprimen al entrar ni al salir: su recibo es el de registro o renovación.
+      if (r.recibo && !r.esMensualidad) void imprimir(r.recibo);
     },
     [refrescar, imprimir],
   );

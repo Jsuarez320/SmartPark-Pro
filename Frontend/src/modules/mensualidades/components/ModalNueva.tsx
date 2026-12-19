@@ -7,16 +7,20 @@ import { MedioPagoSelector } from "@/shared/components/MedioPagoSelector";
 import { Modal } from "@/shared/components/Modal";
 import { formatCurrencyCOP, getApiError } from "@/shared/utils/formatters";
 import { normalizarPlaca } from "@/shared/utils/placa";
-import { useCrearMensualidad, usePreciosMensualidad } from "../hooks/useMensualidades";
+import { useCrearMensualidad, useHorariosJornada, usePreciosMensualidad } from "../hooks/useMensualidades";
 import {
   NOMBRE_JORNADA,
   NOMBRE_PERIODO,
+  etiquetaJornada,
   type Jornada,
   type MedioPago,
   type PeriodoMensualidad,
   type RespuestaMensualidad,
   type TipoVehiculo,
 } from "../mensualidades.types";
+
+/** Deja solo lo que admite un celular (números, espacios, + y -), también al pegar. */
+const soloTelefono = (v: string) => v.replace(/[^\d+\-\s]/g, "");
 
 const SELECT = "flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm";
 
@@ -42,6 +46,7 @@ export function ModalNueva({ open, onClose, onCreada }: ModalNuevaProps) {
 
   const crear = useCrearMensualidad();
   const precios = usePreciosMensualidad();
+  const horarios = useHorariosJornada();
   const precio = precios.data?.[tipo]?.[periodo];
 
   const cerrar = () => {
@@ -92,7 +97,7 @@ export function ModalNueva({ open, onClose, onCreada }: ModalNuevaProps) {
             <Input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} required autoFocus className="h-11" />
           </Campo>
           <Campo etiqueta="Celular">
-            <Input value={celular} onChange={(e) => setCelular(e.target.value)} maxLength={20} inputMode="tel" className="h-11" />
+            <Input value={celular} onChange={(e) => setCelular(soloTelefono(e.target.value))} maxLength={20} inputMode="tel" className="h-11" />
           </Campo>
           <Campo etiqueta="Placa principal">
             <Input
@@ -145,7 +150,7 @@ export function ModalNueva({ open, onClose, onCreada }: ModalNuevaProps) {
             <select value={jornada} onChange={(e) => setJornada(e.target.value as Jornada)} className={SELECT}>
               {(Object.keys(NOMBRE_JORNADA) as Jornada[]).map((j) => (
                 <option key={j} value={j}>
-                  {NOMBRE_JORNADA[j]}
+                  {etiquetaJornada(j, horarios.data)}
                 </option>
               ))}
             </select>
