@@ -13,6 +13,8 @@ interface Window {
     printer?: {
       /** Imprime un recibo GUARDADO (ingreso, pago, mensualidad o cierre de caja). No recalcula nada. */
       imprimirRecibo(recibo: import("../types/recibo").ReciboApi): Promise<import("./types").ResultadoImpresion>;
+      /** Líneas del ticket tal como se imprimirían, sin imprimir nada. */
+      previsualizarRecibo(recibo: import("../types/recibo").ReciboApi): Promise<import("./types").ResultadoPrevisualizacion>;
       imprimirPrueba(): Promise<import("./types").ResultadoImpresion>;
       listarImpresoras(): Promise<import("./types").ResultadoImpresoras>;
       getConfig(): Promise<import("./types").ResultadoConfig>;

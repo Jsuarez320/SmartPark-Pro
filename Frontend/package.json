@@ -63,15 +63,20 @@
       "package.json"
     ],
     "extraResources": [
+      { "from": "build/icon.ico", "to": "icon.ico" },
       { "from": "../Backend/dist/smartpark-backend", "to": "backend" },
       { "from": "../Backend/build/pg-extract/pgsql", "to": "pgsql" }
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": true,
-      "perMachine": true
+      "perMachine": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     }
   }
 }

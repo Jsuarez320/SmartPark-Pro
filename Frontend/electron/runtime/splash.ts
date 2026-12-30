@@ -12,11 +12,12 @@ const PAGE = `<!doctype html><html lang="es"><meta charset="utf-8">
 <h1>Parqueadero La Doce con Primera</h1><p id="status">Iniciando…</p></html>`;
 
 /** Ventana pequeña que informa el avance del arranque. */
-export function createSplash() {
+export function createSplash(icon?: string) {
   const window = new BrowserWindow({
     width: 420,
     height: 200,
     frame: false,
+    icon,
     resizable: false,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, devTools: false }
   });

@@ -29,6 +29,14 @@ export interface PrinterConfig {
 }
 
 export type ResultadoImpresion = { ok: true } | { ok: false; error: string };
+/** Una línea del ticket ya maquetada (espejo de Linea en electron/printing/ticketBuilder.ts). */
+export interface LineaTicket {
+  texto: string;
+  modo: "normal" | "alto" | "grande";
+  centrado?: boolean;
+  negrita?: boolean;
+}
+export type ResultadoPrevisualizacion = { ok: true; lineas: LineaTicket[] } | { ok: false; error: string };
 export type ResultadoImpresoras = { ok: true; impresoras: string[] } | { ok: false; error: string };
 export type ResultadoConfig = { ok: true; config: PrinterConfig } | { ok: false; error: string };
 

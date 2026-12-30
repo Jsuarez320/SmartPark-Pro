@@ -1,5 +1,6 @@
 import { reciboDePrueba } from "./ejemplos.js";
-import { construirTicket } from "./ticketBuilder.js";
+import { componerTicket } from "./plantillas.js";
+import { construirTicket, type Linea } from "./ticketBuilder.js";
 import { NOMBRE_PARQUEADERO, guardarConfig, leerConfig } from "./printerConfig.js";
 import { FileDumpProvider } from "./providers/fileDumpProvider.js";
 import { WinspoolProvider } from "./providers/winspoolProvider.js";
@@ -66,6 +67,8 @@ export function crearPrinterService(userDataDir: string) {
     getConfig: (): PrinterConfig => leerConfig(userDataDir),
     setConfig: (raw: unknown): PrinterConfig => guardarConfig(userDataDir, raw),
     imprimirRecibo: (recibo: ReciboGuardado) => enSerie(() => imprimir(recibo, leerConfig(userDataDir))),
+    /** Líneas ya maquetadas del ticket, para mostrarlas en pantalla sin imprimir. */
+    previsualizarRecibo: (recibo: ReciboGuardado): Linea[] => componerTicket(recibo, leerConfig(userDataDir)),
     imprimirPrueba: () =>
       enSerie(() => imprimir(reciboDePrueba(), conEncabezadoDeEjemplo(leerConfig(userDataDir)))),
   };

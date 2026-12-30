@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Loader2, Printer } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { ErrorBanner } from "@/shared/components/ErrorBanner";
@@ -6,6 +7,7 @@ import { formatFechaHoraCompleta, getApiError } from "@/shared/utils/formatters"
 import { useAuthStore } from "@/stores/authStore";
 import { useRecibo, useReimpresiones } from "../hooks/useRecibos";
 import { VistaRecibo } from "./VistaRecibo";
+import { VistaTicket, hayPrevisualizacion } from "./VistaTicket";
 
 interface ModalReciboProps {
   id: string | null;
@@ -18,6 +20,8 @@ interface ModalReciboProps {
 export function ModalRecibo({ id, onClose, onReimprimir, reimprimiendo }: ModalReciboProps) {
   const esAdmin = useAuthStore((s) => s.user?.role === "admin");
   const { data, isLoading, error } = useRecibo(id);
+  const [vista, setVista] = useState<"ticket" | "datos">("ticket");
+  const conTicket = hayPrevisualizacion();
   const historial = useReimpresiones(id, esAdmin && (data?.reimpresiones ?? 0) > 0);
 
   return (
@@ -30,7 +34,16 @@ export function ModalRecibo({ id, onClose, onReimprimir, reimprimiendo }: ModalR
       <ErrorBanner mensaje={error ? getApiError(error, "No se pudo cargar el recibo") : null} />
       {data && (
         <div className="space-y-4">
-          <VistaRecibo recibo={data} />
+          {conTicket && (
+            <div className="flex justify-center gap-1 text-sm" role="tablist">
+              {([["ticket", "Ticket impreso"], ["datos", "Datos guardados"]] as const).map(([v, etiqueta]) => (
+                <Button key={v} type="button" size="sm" role="tab" aria-selected={vista === v} variant={vista === v ? "default" : "outline"} onClick={() => setVista(v)}>
+                  {etiqueta}
+                </Button>
+              ))}
+            </div>
+          )}
+          {conTicket && vista === "ticket" ? <VistaTicket recibo={data} /> : <VistaRecibo recibo={data} />}
 
           {esAdmin && (historial.data ?? []).length > 0 && (
             <div className="rounded-lg border border-border p-3 text-sm">
