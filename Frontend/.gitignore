@@ -1,1 +1,4 @@
 node_modules
+
+# Instaladores generados por electron-builder
+release/

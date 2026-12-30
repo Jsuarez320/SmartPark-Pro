@@ -13,7 +13,7 @@ type Borrador = Record<keyof ConfiguracionCobro, string>;
 const aBorrador = (c: ConfiguracionCobro): Borrador =>
   Object.fromEntries(Object.entries(c).map(([k, v]) => [k, String(v)])) as Borrador;
 
-const NUMERICOS: (keyof ConfiguracionCobro)[] = ["graciaMinutos", "umbralVencimientoDias"];
+const NUMERICOS: (keyof ConfiguracionCobro)[] = ["graciaMinutos", "umbralVencimientoDias", "diasGraciaPendiente"];
 
 export function ParametrosTab() {
   const { data, isLoading, error } = useConfiguracionCobro();
@@ -54,18 +54,12 @@ export function ParametrosTab() {
     e.preventDefault();
     for (const clave of NUMERICOS) {
       if (!/^\d+$/.test(borrador[clave])) {
-        setErrorLocal("Gracia y días de aviso deben ser números enteros.");
+        setErrorLocal("Gracia, días de aviso y días de pago pendiente deben ser números enteros.");
         return;
       }
     }
     guardar.mutate(cambios, { onSuccess: () => setAviso(true) });
   };
-
-  const hora = (clave: keyof ConfiguracionCobro, etiqueta: string) => (
-    <Campo etiqueta={etiqueta}>
-      <Input type="time" value={borrador[clave]} onChange={(e) => cambiar(clave, e.target.value)} className="h-11" />
-    </Campo>
-  );
 
   return (
     <form onSubmit={enviar} className="space-y-6">
@@ -75,9 +69,6 @@ export function ParametrosTab() {
           <Campo etiqueta="Minutos de gracia" ayuda="Una estadía de hasta estos minutos no se cobra (0 a 60).">
             <Input inputMode="numeric" value={borrador.graciaMinutos} onChange={(e) => cambiar("graciaMinutos", e.target.value.replace(/\D/g, ""))} className="h-11" />
           </Campo>
-          <div />
-          {hora("nocturnaInicio", "Inicio de la franja nocturna")}
-          {hora("nocturnaFin", "Fin de la franja nocturna")}
         </div>
       </section>
 
@@ -86,6 +77,12 @@ export function ParametrosTab() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo etiqueta="Días para «por vencer»" ayuda="Una mensualidad pasa a «por vencer» cuando le faltan estos días o menos (0 a 30).">
             <Input inputMode="numeric" value={borrador.umbralVencimientoDias} onChange={(e) => cambiar("umbralVencimientoDias", e.target.value.replace(/\D/g, ""))} className="h-11" />
+          </Campo>
+          <Campo
+            etiqueta="Días de gracia con pago pendiente"
+            ayuda="Al renovar con pago pendiente, la mensualidad se extiende estos días desde su vencimiento (1 a 30)."
+          >
+            <Input inputMode="numeric" value={borrador.diasGraciaPendiente} onChange={(e) => cambiar("diasGraciaPendiente", e.target.value.replace(/\D/g, ""))} className="h-11" />
           </Campo>
         </div>
         <p className="mt-3 text-xs text-text-subtle">

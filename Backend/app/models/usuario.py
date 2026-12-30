@@ -18,8 +18,8 @@ class Usuario(Base):
     apellido: Mapped[str] = mapped_column(
         String(100), nullable=False
     )
-    email: Mapped[str] = mapped_column(
-            String(150), nullable=False, unique=True
+    email: Mapped[str | None] = mapped_column(
+            String(150), nullable=True, unique=True
     )
     username: Mapped[str] = mapped_column(
             String(60), nullable=False, unique=True

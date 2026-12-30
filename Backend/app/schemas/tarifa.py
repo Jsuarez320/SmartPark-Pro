@@ -1,8 +1,6 @@
 import re
 from datetime import date, datetime
-from typing import Literal
-
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator
 
 from app.schemas.base import CamelModel
 from app.schemas.vehiculo import TipoVehiculo
@@ -14,37 +12,23 @@ _HORA = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 class TarifaIn(CamelModel):
-    """Todos los valores de un tipo de vehículo. Guardarlos crea una NUEVA versión."""
+    """Valores de un tipo de vehículo. Guardarlos crea una NUEVA versión."""
 
     valor_hora: int = Pesos
-    valor_dia: int = Pesos
-    valor_hora_festivo: int = Pesos
-    valor_dia_festivo: int = Pesos
+    valor_bloque_15: int = Pesos
     mensualidad_1_dia: int = Pesos
     mensualidad_15_dias: int = Pesos
     mensualidad_1_mes: int = Pesos
-    nocturna_activa: bool = False
-    valor_hora_nocturna: int | None = Field(default=None, gt=0, le=100_000_000)
-
-    @model_validator(mode="after")
-    def _nocturna(self):
-        if self.nocturna_activa and self.valor_hora_nocturna is None:
-            raise ValueError("Indica el valor por hora nocturna para activar la tarifa nocturna")
-        return self
 
 
 class TarifaOut(CamelModel):
     id: int
     tipo: TipoVehiculo
     valor_hora: int
-    valor_dia: int
-    valor_hora_festivo: int
-    valor_dia_festivo: int
+    valor_bloque_15: int
     mensualidad_1_dia: int
     mensualidad_15_dias: int
     mensualidad_1_mes: int
-    nocturna_activa: bool
-    valor_hora_nocturna: int | None
     vigente_desde: datetime
     vigente_hasta: datetime | None
 
@@ -53,8 +37,8 @@ class TarifaOut(CamelModel):
 class ConfiguracionCobroOut(CamelModel):
     gracia_minutos: int
     umbral_vencimiento_dias: int
-    nocturna_inicio: str  # HH:MM, hora de Colombia
-    nocturna_fin: str
+    # Días extra que se dan al renovar una mensualidad con pago pendiente.
+    dias_gracia_pendiente: int
     jornada_manana_inicio: str
     jornada_manana_fin: str
     jornada_tarde_inicio: str
@@ -66,15 +50,14 @@ class ConfiguracionCobroIn(CamelModel):
 
     gracia_minutos: int | None = Field(default=None, ge=0, le=60)
     umbral_vencimiento_dias: int | None = Field(default=None, ge=0, le=30)
-    nocturna_inicio: str | None = None
-    nocturna_fin: str | None = None
+    dias_gracia_pendiente: int | None = Field(default=None, ge=1, le=30)
     jornada_manana_inicio: str | None = None
     jornada_manana_fin: str | None = None
     jornada_tarde_inicio: str | None = None
     jornada_tarde_fin: str | None = None
 
     @field_validator(
-        "nocturna_inicio", "nocturna_fin", "jornada_manana_inicio", "jornada_manana_fin",
+        "jornada_manana_inicio", "jornada_manana_fin",
         "jornada_tarde_inicio", "jornada_tarde_fin",
     )
     @classmethod
@@ -124,29 +107,12 @@ class SimularRequest(CamelModel):
         return v
 
 
-class TramoOut(CamelModel):
-    tipo: Literal["normal", "nocturna", "festivo"]
-    horas: int
-    valor_hora: int
-    subtotal: int
-
-
-class PeriodoOut(CamelModel):
-    inicio: datetime
-    fin: datetime
-    tramos: list[TramoOut]
-    subtotal: int
-    tope: int
-    total: int
-    tope_aplicado: bool
-
-
 class SimularResponse(CamelModel):
     tarifa_id: int
     minutos_totales: int
     minutos_cobrados: int
     horas_cobradas: int
+    bloques_cobrados: int = 0
+    valor_hora: int
+    valor_bloque: int
     total: int
-    tope_aplicado: bool
-    periodos: list[PeriodoOut]
-

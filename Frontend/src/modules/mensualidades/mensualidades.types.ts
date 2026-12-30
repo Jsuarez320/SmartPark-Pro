@@ -2,7 +2,7 @@ import type { Jornada, MedioPago, PeriodoMensualidad, ReciboApi, TipoVehiculo } 
 
 export type { Jornada, MedioPago, PeriodoMensualidad, TipoVehiculo };
 
-export type EstadoMensualidad = "vigente" | "por_vencer" | "vencida";
+export type EstadoMensualidad = "vigente" | "por_vencer" | "pendiente_pago" | "vencida";
 
 /** Mensualidad con su periodo actual y su estado. Pesos COP, fechas "YYYY-MM-DD". */
 export interface Mensualidad {
@@ -22,6 +22,9 @@ export interface Mensualidad {
   diasRestantes: number;
   estado: EstadoMensualidad;
   valorPagado: number;
+  /** Renovada con pago pendiente: `fechaFin` ya incluye los días de gracia. */
+  pendientePago: boolean;
+  graciaDias: number | null;
 }
 
 export interface PeriodoPagado {
@@ -42,6 +45,7 @@ export interface MensualidadDetalle extends Mensualidad {
 export interface ResumenMensualidades {
   vigentes: number;
   porVencer: number;
+  pendientesPago: number;
   vencidas: number;
   umbralDias: number;
 }
@@ -92,6 +96,22 @@ export interface HorariosJornada {
   jornadaMananaFin: string;
   jornadaTardeInicio: string;
   jornadaTardeFin: string;
+  /** Días extra que se dan al renovar con pago pendiente. */
+  diasGraciaPendiente: number;
+}
+
+/** "07:00" → "7:00 a. m."; "14:00" → "2:00 p. m.". */
+export function horaLegible(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const sufijo = h < 12 ? "a. m." : "p. m.";
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${sufijo}`;
+}
+
+/** Nombre de la jornada con su horario, para los selectores: "Mañana (7:00 a. m. – 2:00 p. m.)". */
+export function etiquetaJornada(j: Jornada, h: HorariosJornada | undefined): string {
+  if (!h || j === "completa") return NOMBRE_JORNADA[j];
+  const [ini, fin] = j === "manana" ? [h.jornadaMananaInicio, h.jornadaMananaFin] : [h.jornadaTardeInicio, h.jornadaTardeFin];
+  return `${NOMBRE_JORNADA[j]} (${horaLegible(ini)} – ${horaLegible(fin)})`;
 }
 
 export const NOMBRE_PERIODO: Record<PeriodoMensualidad, string> = {

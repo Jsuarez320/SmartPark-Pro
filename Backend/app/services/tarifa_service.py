@@ -4,7 +4,7 @@ Los cambios de precio NUNCA hacen UPDATE: cierran la versión vigente y crean ot
 cobros históricos (que guardan `tarifa_version_id` y su snapshot en el recibo) no cambian.
 """
 import uuid
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -25,19 +25,18 @@ from app.schemas.tarifa import (
     TarifaIn,
     TarifaOut,
 )
-from app.services.cobro_service import TZ_COLOMBIA, ParametrosCobro, TarifaCobro, calcular_cobro
+from app.services.cobro_service import ParametrosCobro, TarifaCobro, calcular_cobro
 from app.services.vigencia import HorarioJornadas
 
 # Defaults si falta la clave en `configuracion` (la migración las siembra; esto es una red de seguridad).
 _DEFAULTS = {
     "gracia_minutos": 5,
     "umbral_vencimiento_dias": 3,
-    "nocturna_inicio": "19:00",
-    "nocturna_fin": "06:00",
-    "jornada_manana_inicio": "06:00",
+    "dias_gracia_pendiente": 3,
+    "jornada_manana_inicio": "07:00",
     "jornada_manana_fin": "14:00",
-    "jornada_tarde_inicio": "14:00",
-    "jornada_tarde_fin": "22:00",
+    "jornada_tarde_inicio": "12:00",
+    "jornada_tarde_fin": "19:00",
 }
 
 # Parámetros que un empleado (no admin) puede cambiar.
@@ -47,9 +46,7 @@ CAMPOS_JORNADA = frozenset(
 
 _CAMPOS_PRECIO = (
     "valor_hora",
-    "valor_dia",
-    "valor_hora_festivo",
-    "valor_dia_festivo",
+    "valor_bloque_15",
     "mensualidad_1_dia",
     "mensualidad_15_dias",
     "mensualidad_1_mes",
@@ -61,23 +58,15 @@ def _hora(texto: str) -> time:
     return time(int(h), int(m))
 
 
-def _int(valor: Decimal | None) -> int | None:
-    return None if valor is None else int(valor)
-
-
 def _tarifa_out(v: TarifaVersion, tipo: str) -> TarifaOut:
     return TarifaOut(
         id=v.id,
         tipo=tipo,  # type: ignore[arg-type]
         valor_hora=int(v.valor_hora),
-        valor_dia=int(v.valor_dia),
-        valor_hora_festivo=int(v.valor_hora_festivo),
-        valor_dia_festivo=int(v.valor_dia_festivo),
+        valor_bloque_15=int(v.valor_bloque_15),
         mensualidad_1_dia=int(v.mensualidad_1_dia),
         mensualidad_15_dias=int(v.mensualidad_15_dias),
         mensualidad_1_mes=int(v.mensualidad_1_mes),
-        nocturna_activa=v.nocturna_activa,
-        valor_hora_nocturna=_int(v.valor_hora_nocturna),
         vigente_desde=v.vigente_desde,
         vigente_hasta=v.vigente_hasta,
     )
@@ -105,11 +94,7 @@ def a_tarifa_cobro(v: TarifaVersion) -> TarifaCobro:
     """Convierte una versión de BD al snapshot que usa la función pura de cobro."""
     return TarifaCobro(
         valor_hora=v.valor_hora,
-        valor_dia=v.valor_dia,
-        valor_hora_festivo=v.valor_hora_festivo,
-        valor_dia_festivo=v.valor_dia_festivo,
-        nocturna_activa=v.nocturna_activa,
-        valor_hora_nocturna=v.valor_hora_nocturna,
+        valor_bloque=v.valor_bloque_15,
     )
 
 
@@ -134,17 +119,19 @@ def actualizar_tarifa(db: Session, tipo: str, data: TarifaIn, usuario_id: uuid.U
 
         if actual is not None:
             iguales = all(Decimal(nuevos[c]) == getattr(actual, c) for c in _CAMPOS_PRECIO)
-            iguales = (
-                iguales
-                and nuevos["nocturna_activa"] == actual.nocturna_activa
-                and (None if nuevos["valor_hora_nocturna"] is None else Decimal(nuevos["valor_hora_nocturna"]))
-                == actual.valor_hora_nocturna
-            )
             if iguales:
                 return _tarifa_out(actual, t.nombre.lower())
             repo.cerrar_version(db, actual)
 
-        nueva = repo.crear_version(db, tipo_vehiculo_id=t.id, creado_por=usuario_id, **nuevos)
+        # Columnas legacy (tope diario, festivo, nocturna): ya no se usan; se rellenan para cumplir las restricciones.
+        legacy = {
+            "valor_dia": nuevos["valor_hora"],
+            "valor_hora_festivo": nuevos["valor_hora"],
+            "valor_dia_festivo": nuevos["valor_hora"],
+            "nocturna_activa": False,
+            "valor_hora_nocturna": None,
+        }
+        nueva = repo.crear_version(db, tipo_vehiculo_id=t.id, creado_por=usuario_id, **nuevos, **legacy)
         db.commit()
         db.refresh(nueva)
     return _tarifa_out(nueva, t.nombre.lower())
@@ -156,8 +143,7 @@ def obtener_configuracion(db: Session) -> ConfiguracionCobroOut:
     return ConfiguracionCobroOut(
         gracia_minutos=int(valores["gracia_minutos"]),
         umbral_vencimiento_dias=int(valores["umbral_vencimiento_dias"]),
-        nocturna_inicio=str(valores["nocturna_inicio"]),
-        nocturna_fin=str(valores["nocturna_fin"]),
+        dias_gracia_pendiente=int(valores["dias_gracia_pendiente"]),
         jornada_manana_inicio=str(valores["jornada_manana_inicio"]),
         jornada_manana_fin=str(valores["jornada_manana_fin"]),
         jornada_tarde_inicio=str(valores["jornada_tarde_inicio"]),
@@ -180,8 +166,6 @@ def actualizar_configuracion(
     validar_permiso_configuracion(cambios, usuario.es_admin)
 
     final = {**obtener_configuracion(db).model_dump(), **cambios}
-    if final["nocturna_inicio"] == final["nocturna_fin"]:
-        raise NegocioError(422, "El inicio y el fin de la franja nocturna no pueden ser iguales")
     for jornada in ("manana", "tarde"):
         if _hora(final[f"jornada_{jornada}_inicio"]) >= _hora(final[f"jornada_{jornada}_fin"]):
             raise NegocioError(422, f"La jornada de {'mañana' if jornada == 'manana' else 'tarde'} debe terminar después de empezar")
@@ -192,16 +176,9 @@ def actualizar_configuracion(
     return obtener_configuracion(db)
 
 
-def parametros_cobro(db: Session, desde: date, hasta: date) -> ParametrosCobro:
-    """Parámetros para `calcular_cobro` con los festivos del rango [desde, hasta]."""
-    cfg = obtener_configuracion(db)
-    festivos = frozenset(f.fecha for f in repo.listar_festivos(db, desde, hasta))
-    return ParametrosCobro(
-        gracia_minutos=cfg.gracia_minutos,
-        nocturna_inicio=_hora(cfg.nocturna_inicio),
-        nocturna_fin=_hora(cfg.nocturna_fin),
-        festivos=festivos,
-    )
+def parametros_cobro(db: Session) -> ParametrosCobro:
+    """Parámetros para `calcular_cobro`."""
+    return ParametrosCobro(gracia_minutos=obtener_configuracion(db).gracia_minutos)
 
 
 def horario_jornadas(db: Session) -> HorarioJornadas:
@@ -262,11 +239,6 @@ def simular(db: Session, data: SimularRequest, ahora: datetime) -> SimularRespon
     if version is None:
         raise NegocioError(422, f"No hay tarifa configurada para {data.tipo} en esa fecha")
 
-    dia_entrada = data.entrada.astimezone(TZ_COLOMBIA).date()
-    dia_salida = salida.astimezone(TZ_COLOMBIA).date()
-    # Margen de un día a cada lado: la franja se evalúa por la hora de inicio de cada hora cobrada.
-    parametros = parametros_cobro(db, dia_entrada - timedelta(days=1), dia_salida + timedelta(days=1))
-
-    r = calcular_cobro(data.entrada, salida, a_tarifa_cobro(version), parametros)
+    r = calcular_cobro(data.entrada, salida, a_tarifa_cobro(version), parametros_cobro(db))
     # `detalle()` ya trae las claves en camelCase, igual que los alias del schema.
     return SimularResponse.model_validate({**r.detalle(), "tarifaId": version.id})

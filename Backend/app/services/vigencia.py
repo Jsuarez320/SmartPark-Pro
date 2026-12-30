@@ -15,17 +15,17 @@ from app.services.cobro_service import TZ_COLOMBIA
 Jornada = Literal["manana", "tarde", "completa"]
 Vigencia = Literal["vigente", "vencida", "futura"]
 Periodo = Literal["1_dia", "15_dias", "1_mes"]
-EstadoMensualidad = Literal["vigente", "por_vencer", "vencida"]
+EstadoMensualidad = Literal["vigente", "por_vencer", "pendiente_pago", "vencida"]
 
 _CAMPO_PRECIO = {"1_dia": "mensualidad_1_dia", "15_dias": "mensualidad_15_dias", "1_mes": "mensualidad_1_mes"}
 
 
 @dataclass(frozen=True)
 class HorarioJornadas:
-    manana_inicio: time = time(6, 0)
+    manana_inicio: time = time(7, 0)
     manana_fin: time = time(14, 0)
-    tarde_inicio: time = time(14, 0)
-    tarde_fin: time = time(22, 0)
+    tarde_inicio: time = time(12, 0)
+    tarde_fin: time = time(19, 0)
 
 
 def estado_vigencia(fecha_inicio: date, fecha_fin: date, hoy: date) -> Vigencia:
@@ -84,10 +84,15 @@ def inicio_renovacion(ultimo_fin: date | None, hoy: date) -> date:
     return max(hoy, ultimo_fin + timedelta(days=1))
 
 
-def estado_mensualidad(fecha_fin: date, hoy: date, umbral_dias: int = 3) -> EstadoMensualidad:
-    """vencida si ya pasó; por_vencer si faltan `umbral_dias` o menos (el último día cuenta); si no, vigente."""
+def estado_mensualidad(
+    fecha_fin: date, hoy: date, umbral_dias: int = 3, pendiente_pago: bool = False
+) -> EstadoMensualidad:
+    """vencida si ya pasó (también acabó la gracia de un pago pendiente); pendiente_pago si está en gracia sin
+    pagar; por_vencer si faltan `umbral_dias` o menos (el último día cuenta); si no, vigente."""
     if hoy > fecha_fin:
         return "vencida"
+    if pendiente_pago:
+        return "pendiente_pago"
     if (fecha_fin - hoy).days <= umbral_dias:
         return "por_vencer"
     return "vigente"

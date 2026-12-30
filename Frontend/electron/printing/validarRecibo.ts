@@ -4,6 +4,7 @@ import type {
   ContenidoMensualidad,
   ContenidoPago,
   MovimientoCierre,
+  MovimientoManualCierre,
   PeriodoCobro,
   ReciboGuardado,
   TarifaSnapshot,
@@ -110,10 +111,11 @@ function tarifa(raw: unknown, ruta: string): TarifaSnapshot | null {
   return {
     versionId: entero(t, "versionId", p, 0, 1_000_000_000),
     valorHora: dinero(t, "valorHora", p),
-    valorDia: dinero(t, "valorDia", p),
-    valorHoraFestivo: dinero(t, "valorHoraFestivo", p),
-    valorDiaFestivo: dinero(t, "valorDiaFestivo", p),
-    nocturnaActiva: booleano(t, "nocturnaActiva", p),
+    valorBloque: t.valorBloque == null ? undefined : dinero(t, "valorBloque", p),
+    valorDia: t.valorDia == null ? undefined : dinero(t, "valorDia", p),
+    valorHoraFestivo: t.valorHoraFestivo == null ? undefined : dinero(t, "valorHoraFestivo", p),
+    valorDiaFestivo: t.valorDiaFestivo == null ? undefined : dinero(t, "valorDiaFestivo", p),
+    nocturnaActiva: t.nocturnaActiva == null ? undefined : booleano(t, "nocturnaActiva", p),
     valorHoraNocturna: t.valorHoraNocturna == null ? null : dinero(t, "valorHoraNocturna", p),
     graciaMinutos: entero(t, "graciaMinutos", p, 0, 600),
   };
@@ -158,6 +160,22 @@ function movimiento(raw: unknown, ruta: string): MovimientoCierre {
   };
 }
 
+function movimientoManual(raw: unknown, ruta: string): MovimientoManualCierre {
+  const o = objeto(raw, ruta);
+  const p = `${ruta}.`;
+  return {
+    id: textoNoVacio(o, "id", p, 64),
+    fecha: fecha(o, "fecha", p),
+    tipo: opcion(o, "tipo", p, ["ingreso", "retiro"] as const),
+    medio: opcion(o, "medio", p, ["efectivo", "transferencia"] as const),
+    monto: dinero(o, "monto", p),
+    motivo: texto(o, "motivo", p, 140),
+  };
+}
+
+const dineroOpcional = (o: Obj, campo: string, ruta: string): number | undefined =>
+  o[campo] == null ? undefined : dinero(o, campo, ruta);
+
 // ------------------------------------------------------------------ contenido por tipo
 function ingreso(o: Obj): ContenidoIngreso {
   const p = "contenido.";
@@ -200,6 +218,9 @@ function pago(o: Obj): ContenidoPago {
     minutosTotales: entero(o, "minutosTotales", p, 0, 10_000_000),
     minutosCobrados: entero(o, "minutosCobrados", p, 0, 10_000_000),
     horasCobradas: entero(o, "horasCobradas", p, 0, 1_000_000),
+    bloquesCobrados: o.bloquesCobrados == null ? undefined : entero(o, "bloquesCobrados", p, 0, 1000),
+    valorHora: enteroONulo(o, "valorHora", p, 0, DINERO_MAX),
+    valorBloque: enteroONulo(o, "valorBloque", p, 0, DINERO_MAX),
     topeAplicado: booleano(o, "topeAplicado", p),
     periodos: lista(o, "periodos", p, MAX_PERIODOS).map((x, n) => periodo(x, `contenido.periodos[${n}]`)),
     tarifa: tarifa(o.tarifa, "contenido.tarifa"),
@@ -246,6 +267,14 @@ function cierre(o: Obj): ContenidoCierre {
     movimientosEfectivo: entero(o, "movimientosEfectivo", p, 0, 10_000_000),
     movimientosTransferencia: entero(o, "movimientosTransferencia", p, 0, 10_000_000),
     totalTransacciones: entero(o, "totalTransacciones", p, 0, 10_000_000),
+    ingresosManualesEfectivo: dineroOpcional(o, "ingresosManualesEfectivo", p),
+    ingresosManualesTransferencia: dineroOpcional(o, "ingresosManualesTransferencia", p),
+    retirosEfectivo: dineroOpcional(o, "retirosEfectivo", p),
+    retirosTransferencia: dineroOpcional(o, "retirosTransferencia", p),
+    movimientosManuales:
+      o.movimientosManuales == null
+        ? undefined
+        : lista(o, "movimientosManuales", p, MAX_MOVIMIENTOS).map((m, n) => movimientoManual(m, `contenido.movimientosManuales[${n}]`)),
     esperadoEfectivo: dinero(o, "esperadoEfectivo", p),
     esperadoTransferencia: dinero(o, "esperadoTransferencia", p),
     efectivoContado: enteroONulo(o, "efectivoContado", p, 0, DINERO_MAX),

@@ -7,7 +7,7 @@
 
 Un ingreso activo por placa lo garantiza además la BD (índice único parcial uq_ingresos_vehiculo_activo).
 """
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from sqlalchemy.orm import Session
 
@@ -21,10 +21,10 @@ from app.repositories import operacion_repository as repo
 from app.repositories import pago_repository
 from app.repositories import recibo_repository
 from app.repositories import tarifa_repository as tarifa_repo
-from app.schemas.operacion import CobroOut, PatioItem, RegistrarRequest, RegistrarResponse
+from app.schemas.operacion import CobroOut, MensualidadInfo, PatioItem, RegistrarRequest, RegistrarResponse
 from app.services import caja_service, recibo_service, tarifa_service
 from app.services.cobro_service import ResultadoCobro, calcular_cobro
-from app.services.vigencia import dentro_de_jornada, estado_vigencia, hoy_en_colombia
+from app.services.vigencia import dentro_de_jornada, estado_mensualidad, estado_vigencia, hoy_en_colombia
 
 _NOMBRE_JORNADA = {"manana": "mañana", "tarde": "tarde"}
 
@@ -43,13 +43,7 @@ def _cobro_out(resultado: ResultadoCobro, tarifa_id: int) -> CobroOut:
 
 
 def _calcular(db: Session, version, entrada: datetime, salida: datetime) -> ResultadoCobro:
-    # Margen de un día a cada lado: la franja se evalúa por la hora de inicio de cada hora cobrada.
-    parametros = tarifa_service.parametros_cobro(
-        db,
-        hoy_en_colombia(entrada) - timedelta(days=1),
-        hoy_en_colombia(salida) + timedelta(days=1),
-    )
-    return calcular_cobro(entrada, salida, tarifa_service.a_tarifa_cobro(version), parametros)
+    return calcular_cobro(entrada, salida, tarifa_service.a_tarifa_cobro(version), tarifa_service.parametros_cobro(db))
 
 
 # ------------------------------------------------------------------ registrar
@@ -80,6 +74,22 @@ def _resolver_vehiculo(db: Session, data: RegistrarRequest, vehiculo: Vehiculo |
     if tipo_row is None:
         raise NegocioError(422, f"El tipo de vehículo «{data.tipo_vehiculo}» no existe")
     return repo.crear_vehiculo(db, data.placa, tipo_row.id), data.tipo_vehiculo
+
+
+def _info_mensualidad(db: Session, placa: str, ahora: datetime) -> MensualidadInfo | None:
+    """Estado y días restantes de la mensualidad de la placa (vigente o vencida), o None si nunca tuvo."""
+    ultima = mem_repo.buscar_ultima_por_placa(db, placa)
+    if ultima is None:
+        return None
+    hoy = hoy_en_colombia(ahora)
+    umbral = tarifa_service.obtener_configuracion(db).umbral_vencimiento_dias
+    return MensualidadInfo(
+        cliente=mem_repo.nombre_cliente(db, ultima),
+        jornada=ultima.jornada,  # type: ignore[arg-type]
+        fecha_fin=ultima.fecha_fin,
+        estado=estado_mensualidad(ultima.fecha_fin, hoy, umbral, ultima.pendiente_pago),
+        dias_restantes=(ultima.fecha_fin - hoy).days,
+    )
 
 
 def _evaluar_mensualidad(db: Session, placa: str, ahora: datetime) -> tuple[Membresia | None, str | None]:
@@ -157,6 +167,7 @@ def _entrada(
         ingreso_id=str(ingreso.id),
         hora_entrada=ingreso.fecha_ingreso,
         recibo=recibo_service.a_recibo_out(recibo),
+        mensualidad=_info_mensualidad(db, data.placa, ahora),
     )
 
 
@@ -190,6 +201,7 @@ def _salida(
         hora_entrada=ingreso.fecha_ingreso,
         hora_salida=ahora,
         cobro=None if resultado is None else _cobro_out(resultado, version.id),  # type: ignore[union-attr]
+        mensualidad=_info_mensualidad(db, data.placa, ahora),
     )
 
     if data.total_confirmado is not None and data.total_confirmado != total:
@@ -220,7 +232,7 @@ def _salida(
         valor_cobrado=total,
         tarifa_version_id=None if version is None else version.id,
         detalle_cobro=None if resultado is None else resultado.detalle(),
-        tope_aplicado=False if resultado is None else resultado.tope_aplicado,
+        tope_aplicado=False,
     )
     ingreso.estado = "completado"
 
@@ -282,11 +294,7 @@ def listar_patio(db: Session, q: str | None) -> list[PatioItem]:
     if not filas:
         return []
     ahora = repo.ahora_del_servidor(db)
-    parametros = tarifa_service.parametros_cobro(
-        db,
-        hoy_en_colombia(min(f.ingreso.fecha_ingreso for f in filas)) - timedelta(days=1),
-        hoy_en_colombia(ahora) + timedelta(days=1),
-    )
+    parametros = tarifa_service.parametros_cobro(db)
     versiones: dict[str, object] = {}
 
     items: list[PatioItem] = []

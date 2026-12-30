@@ -22,6 +22,21 @@ class TotalesTurno:
 
 
 @dataclass(frozen=True)
+class TotalesManuales:
+    """Movimientos manuales del turno: ingresos (tipo `ajuste`) y retiros (tipo `egreso`), por medio."""
+
+    ingresos_efectivo: Decimal = Decimal(0)
+    ingresos_transferencia: Decimal = Decimal(0)
+    retiros_efectivo: Decimal = Decimal(0)
+    retiros_transferencia: Decimal = Decimal(0)
+
+
+# Tipos de movimiento manual en `caja_transacciones` (los cobros son `ingreso` y llevan `pago_id`).
+TIPO_INGRESO_MANUAL = "ajuste"
+TIPO_RETIRO = "egreso"
+
+
+@dataclass(frozen=True)
 class FilaTurno:
     turno: TurnoCaja
     abierto_por: str
@@ -110,6 +125,56 @@ def totales_por_turno(db: Session, turno_ids: list[uuid.UUID]) -> dict[uuid.UUID
         ef, tr = por_medio.get("efectivo", (Decimal(0), 0)), por_medio.get("transferencia", (Decimal(0), 0))
         resultado[tid] = TotalesTurno(ef[0], tr[0], ef[1], tr[1])
     return resultado
+
+
+def ultimo_turno_cerrado(db: Session) -> TurnoCaja | None:
+    return db.scalar(
+        select(TurnoCaja).where(TurnoCaja.estado == "cerrada").order_by(TurnoCaja.fecha_apertura.desc()).limit(1)
+    )
+
+
+def totales_manuales_por_turno(db: Session, turno_ids: list[uuid.UUID]) -> dict[uuid.UUID, TotalesManuales]:
+    if not turno_ids:
+        return {}
+    c = CajaTransaccion
+    filas = db.execute(
+        select(c.turno_id, c.tipo, c.metodo, func.coalesce(func.sum(c.monto), 0))
+        .where(c.turno_id.in_(turno_ids), c.tipo.in_([TIPO_INGRESO_MANUAL, TIPO_RETIRO]))
+        .group_by(c.turno_id, c.tipo, c.metodo)
+    )
+    suma: dict[uuid.UUID, dict[tuple[str, str], Decimal]] = {}
+    for turno_id, tipo, metodo, total in filas:
+        suma.setdefault(turno_id, {})[(tipo, metodo)] = total
+    cero = Decimal(0)
+    resultado: dict[uuid.UUID, TotalesManuales] = {}
+    for tid in turno_ids:
+        s = suma.get(tid, {})
+        resultado[tid] = TotalesManuales(
+            s.get((TIPO_INGRESO_MANUAL, "efectivo"), cero),
+            s.get((TIPO_INGRESO_MANUAL, "transferencia"), cero),
+            s.get((TIPO_RETIRO, "efectivo"), cero),
+            s.get((TIPO_RETIRO, "transferencia"), cero),
+        )
+    return resultado
+
+
+def listar_manuales(db: Session, turno_id: uuid.UUID) -> list[CajaTransaccion]:
+    c = CajaTransaccion
+    return list(
+        db.scalars(
+            select(c).where(c.turno_id == turno_id, c.tipo.in_([TIPO_INGRESO_MANUAL, TIPO_RETIRO])).order_by(c.created_at)
+        )
+    )
+
+
+def crear_manual(
+    db: Session, turno_id: uuid.UUID, tipo: str, concepto: str, metodo: str, monto: int
+) -> CajaTransaccion:
+    mov = CajaTransaccion(turno_id=turno_id, pago_id=None, tipo=tipo, concepto=concepto, metodo=metodo, monto=monto)
+    db.add(mov)
+    db.flush()
+    db.refresh(mov)
+    return mov
 
 
 # ------------------------------------------------------------------ movimientos

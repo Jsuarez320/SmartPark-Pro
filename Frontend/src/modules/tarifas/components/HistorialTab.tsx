@@ -39,10 +39,7 @@ export function HistorialTab() {
                 <th className="px-3 py-2 font-medium">Desde</th>
                 <th className="px-3 py-2 font-medium">Hasta</th>
                 <th className="px-3 py-2 text-right font-medium">Hora</th>
-                <th className="px-3 py-2 text-right font-medium">Día</th>
-                <th className="px-3 py-2 text-right font-medium">Hora fest.</th>
-                <th className="px-3 py-2 text-right font-medium">Día fest.</th>
-                <th className="px-3 py-2 text-right font-medium">Nocturna</th>
+                <th className="px-3 py-2 text-right font-medium">15 min</th>
                 <th className="px-3 py-2 text-right font-medium">Mens. 1 d</th>
                 <th className="px-3 py-2 text-right font-medium">Mens. 15 d</th>
                 <th className="px-3 py-2 text-right font-medium">Mens. 1 mes</th>
@@ -60,10 +57,7 @@ export function HistorialTab() {
                     )}
                   </td>
                   <td className="px-3 py-2 text-right font-semibold">{formatCurrencyCOP(t.valorHora)}</td>
-                  <td className="px-3 py-2 text-right">{formatCurrencyCOP(t.valorDia)}</td>
-                  <td className="px-3 py-2 text-right">{formatCurrencyCOP(t.valorHoraFestivo)}</td>
-                  <td className="px-3 py-2 text-right">{formatCurrencyCOP(t.valorDiaFestivo)}</td>
-                  <td className="px-3 py-2 text-right">{t.nocturnaActiva && t.valorHoraNocturna != null ? formatCurrencyCOP(t.valorHoraNocturna) : "—"}</td>
+                  <td className="px-3 py-2 text-right">{formatCurrencyCOP(t.valorBloque15)}</td>
                   <td className="px-3 py-2 text-right">{formatCurrencyCOP(t.mensualidad1Dia)}</td>
                   <td className="px-3 py-2 text-right">{formatCurrencyCOP(t.mensualidad15Dias)}</td>
                   <td className="px-3 py-2 text-right">{formatCurrencyCOP(t.mensualidad1Mes)}</td>

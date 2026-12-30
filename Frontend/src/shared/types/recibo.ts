@@ -14,11 +14,14 @@ export type Jornada = "manana" | "tarde" | "completa";
 export interface TarifaSnapshot {
   versionId: number;
   valorHora: number;
-  valorDia: number;
-  valorHoraFestivo: number;
-  valorDiaFestivo: number;
-  nocturnaActiva: boolean;
-  valorHoraNocturna: number | null;
+  /** Valor de cada bloque de 15 minutos (tarifas nuevas). */
+  valorBloque?: number;
+  /** Tarifas antiguas (ya no se usan): solo aparecen en recibos viejos. */
+  valorDia?: number;
+  valorHoraFestivo?: number;
+  valorDiaFestivo?: number;
+  nocturnaActiva?: boolean;
+  valorHoraNocturna?: number | null;
   graciaMinutos: number;
 }
 
@@ -67,7 +70,12 @@ export interface ContenidoPago {
   minutosTotales: number;
   minutosCobrados: number;
   horasCobradas: number;
+  /** Bloques de 15 min de la fracción de hora (tarifas nuevas). */
+  bloquesCobrados?: number;
+  valorHora?: number | null;
+  valorBloque?: number | null;
   topeAplicado: boolean;
+  /** Solo en recibos antiguos con tope diario / franjas; en los nuevos viene vacío. */
   periodos: PeriodoCobro[];
   tarifa: TarifaSnapshot | null;
 }
@@ -102,6 +110,15 @@ export interface MovimientoCierre {
   monto: number;
 }
 
+export interface MovimientoManualCierre {
+  id: string;
+  fecha: string;
+  tipo: "ingreso" | "retiro";
+  medio: MedioPago;
+  monto: number;
+  motivo: string;
+}
+
 export interface ContenidoCierre {
   turnoId: string;
   abiertoPor: string;
@@ -117,6 +134,12 @@ export interface ContenidoCierre {
   movimientosEfectivo: number;
   movimientosTransferencia: number;
   totalTransacciones: number;
+  /** Ingresos y retiros manuales (los cierres anteriores a esta función no los traen). */
+  ingresosManualesEfectivo?: number;
+  ingresosManualesTransferencia?: number;
+  retirosEfectivo?: number;
+  retirosTransferencia?: number;
+  movimientosManuales?: MovimientoManualCierre[];
   esperadoEfectivo: number;
   esperadoTransferencia: number;
   efectivoContado: number | null;

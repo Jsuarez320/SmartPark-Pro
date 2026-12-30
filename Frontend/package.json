@@ -9,8 +9,10 @@
     "dev": "pnpm build:electron && concurrently -k \"vite --host 127.0.0.1\" \"wait-on tcp:5173 && electron .\"",
     "build": "tsc --noEmit && vite build && pnpm build:electron",
     "preview": "vite preview --host 127.0.0.1",
+    "dist": "pnpm build && electron-builder --win --publish never",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
-    "test:printing": "tsc -p tsconfig.electron.json && node --test \"dist-electron/printing/*.test.js\""
+    "test:printing": "tsc -p tsconfig.electron.json && node --test \"dist-electron/printing/*.test.js\"",
+    "test:services": "tsc -p tsconfig.electron.json && node --test \"dist-electron/runtime/*.test.js\""
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
@@ -50,17 +52,26 @@
   },
   "build": {
     "appId": "com.smartpark.pro",
-    "productName": "SmartPark Pro",
+    "productName": "Parqueadero La Doce con Primera",
     "directories": {
       "output": "release"
     },
     "files": [
       "dist/**/*",
       "dist-electron/**/*",
+      "!dist-electron/**/*.test.js",
       "package.json"
+    ],
+    "extraResources": [
+      { "from": "../Backend/dist/smartpark-backend", "to": "backend" },
+      { "from": "../Backend/build/pg-extract/pgsql", "to": "pgsql" }
     ],
     "win": {
       "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": true
     }
   }
 }

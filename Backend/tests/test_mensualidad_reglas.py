@@ -153,3 +153,19 @@ def test_renovar_solo_exige_medio_de_pago():
     assert r.periodo is None and r.jornada is None
     with pytest.raises(ValidationError):
         RenovarRequest()
+
+
+# ------------------------------------------------------------------ pago pendiente (gracia)
+def test_estado_pendiente_de_pago_durante_la_gracia():
+    fin = date(2026, 11, 30)
+    assert estado_mensualidad(fin, date(2026, 11, 20), 3, pendiente_pago=True) == "pendiente_pago"
+    assert estado_mensualidad(fin, date(2026, 11, 30), 3, pendiente_pago=True) == "pendiente_pago"  # último día de gracia
+
+
+def test_pasada_la_gracia_queda_vencida_aunque_este_pendiente():
+    assert estado_mensualidad(date(2026, 11, 30), date(2026, 12, 1), 3, pendiente_pago=True) == "vencida"
+
+
+def test_sin_pendiente_el_estado_no_cambia():
+    assert estado_mensualidad(date(2026, 11, 30), date(2026, 11, 28), 3) == "por_vencer"
+    assert estado_mensualidad(date(2026, 11, 30), date(2026, 11, 10), 3) == "vigente"

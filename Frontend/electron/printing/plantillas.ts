@@ -37,8 +37,6 @@ const NOMBRE_TRAMO = { normal: "Hora", nocturna: "Hora nocturna", festivo: "Hora
 /** Número de recibo con ceros a la izquierda: 123 → "000123". */
 export const numeroRecibo = (numero: number): string => String(numero).padStart(6, "0");
 
-type Par = [string, string];
-
 /** Armador de líneas: evita repetir los mismos cierres en cada plantilla. */
 class Maqueta {
   readonly lineas: Linea[] = [];
@@ -96,10 +94,18 @@ function pie(m: Maqueta, config: PrinterConfig, r: ReciboGuardado): void {
   }
 }
 
-const datosVehiculo = (tipo: string, placa: string): [Par, Par] => [
-  ["Tipo Veh.", tipo === "moto" ? "MOTO" : "CARRO"],
-  ["Placa", limpiar(placa).toUpperCase()],
-];
+/** Placa grande y centrada + tipo de vehículo: mismo bloque en todos los recibos de vehículo. */
+function bloqueVehiculo(m: Maqueta, tipo: string, placa: string): void {
+  m.centro(limpiar(placa).toUpperCase(), true, "grande");
+  m.centro(tipo === "moto" ? "MOTO" : "CARRO", true);
+}
+
+/** Entrada y salida con fecha y hora, y el tiempo total. */
+function bloqueTiempos(m: Maqueta, entrada: string, salida: string | null, minutos: number | null): void {
+  m.izq(labelValuePair(["Entrada", formatearFecha(entrada)], ["Hora", formatearHora24(entrada)], COLUMNAS));
+  if (salida) m.izq(labelValuePair(["Salida", formatearFecha(salida)], ["Hora", formatearHora24(salida)], COLUMNAS));
+  if (minutos != null) m.izq(labelValue("Tiempo", formatearDuracion(minutos), COLUMNAS));
+}
 
 function medioDePago(m: Maqueta, medio: string | null, referencia: string | null): void {
   if (medio) m.izq(labelValue("Pago", capitalizar(medio), COLUMNAS));
@@ -112,14 +118,12 @@ function ingreso(r: ReciboGuardado & { tipo: "ingreso" }, config: PrinterConfig)
   const m = new Maqueta();
   cabecera(m, config, r, "RECIBO DE ENTRADA");
   m.sep();
-  // El número del recibo es el tiquete: lo que el cliente presenta para retirar el vehículo.
-  m.centro("TIQUETE");
-  m.centro(numeroRecibo(r.numero), true, "grande");
+  bloqueVehiculo(m, c.tipoVehiculo, c.placa);
   m.sep();
+  // El número del recibo es el tiquete: lo que el cliente presenta para retirar el vehículo.
+  m.izq(labelValue("Tiquete No", numeroRecibo(r.numero), COLUMNAS), true);
   m.izq(labelValue("Cajero", c.operador, COLUMNAS));
-  m.izq(labelValuePair(["Entrada", formatearFecha(c.horaEntrada)], ["Hora", formatearHora24(c.horaEntrada)], COLUMNAS));
-  const [tipo, placa] = datosVehiculo(c.tipoVehiculo, c.placa);
-  m.izq(labelValuePair(tipo, placa, COLUMNAS));
+  bloqueTiempos(m, c.horaEntrada, null, null);
 
   if (c.mensualidad) {
     m.sep();
@@ -134,11 +138,13 @@ function ingreso(r: ReciboGuardado & { tipo: "ingreso" }, config: PrinterConfig)
     m.sep();
     m.centro("TARIFAS", true);
     m.izq(labelValue("Hora", formatearCOP(t.valorHora), COLUMNAS, 14));
-    m.izq(labelValue("Dom/festivo", formatearCOP(t.valorHoraFestivo), COLUMNAS, 14));
+    if (t.valorBloque != null) m.izq(labelValue("Cada 15 min", formatearCOP(t.valorBloque), COLUMNAS, 14));
+    // Recibos antiguos (tarifas con tope diario, festivo y nocturna): se reimprimen como se guardaron.
+    if (t.valorHoraFestivo != null) m.izq(labelValue("Dom/festivo", formatearCOP(t.valorHoraFestivo), COLUMNAS, 14));
     if (t.nocturnaActiva && t.valorHoraNocturna != null) {
       m.izq(labelValue("Nocturna", formatearCOP(t.valorHoraNocturna), COLUMNAS, 14));
     }
-    m.izq(labelValue("Máximo día", formatearCOP(t.valorDia), COLUMNAS, 14));
+    if (t.valorDia != null) m.izq(labelValue("Máximo día", formatearCOP(t.valorDia), COLUMNAS, 14));
     m.izq(labelValue("Gracia", `${t.graciaMinutos} min`, COLUMNAS, 14));
   }
 
@@ -158,13 +164,11 @@ function pago(r: ReciboGuardado & { tipo: "pago" }, config: PrinterConfig): Line
   const m = new Maqueta();
   cabecera(m, config, r, "RECIBO DE PAGO", true);
   m.sep();
+  bloqueVehiculo(m, c.tipoVehiculo, c.placa);
+  m.sep();
   if (c.tiquete != null) m.izq(labelValue("Tiquete No", numeroRecibo(c.tiquete), COLUMNAS));
   m.izq(labelValue("Cajero", c.operador, COLUMNAS));
-  m.izq(labelValuePair(["Entrada", formatearFecha(c.horaEntrada)], ["Hora", formatearHora24(c.horaEntrada)], COLUMNAS));
-  m.izq(labelValuePair(["Salida", formatearFecha(c.horaSalida)], ["Hora", formatearHora24(c.horaSalida)], COLUMNAS));
-  const [tipo, placa] = datosVehiculo(c.tipoVehiculo, c.placa);
-  m.izq(labelValuePair(tipo, placa, COLUMNAS));
-  m.izq(labelValue("Tiempo", formatearDuracion(c.minutosTotales), COLUMNAS));
+  bloqueTiempos(m, c.horaEntrada, c.horaSalida, c.minutosTotales);
   m.sep();
 
   if (c.esMensualidad) {
@@ -175,7 +179,17 @@ function pago(r: ReciboGuardado & { tipo: "pago" }, config: PrinterConfig): Line
     m.centro("Salida sin cobro");
   } else {
     m.centro("DETALLE DEL COBRO", true);
-    m.izq(labelValue("Horas", String(c.horasCobradas), COLUMNAS));
+    if (c.periodos.length === 0 && c.valorHora != null) {
+      if (c.horasCobradas > 0) {
+        m.izq(twoColumns(`${c.horasCobradas} h x ${formatearCOP(c.valorHora)}`, formatearCOP(c.horasCobradas * c.valorHora), COLUMNAS));
+      }
+      const bloques = c.bloquesCobrados ?? 0;
+      if (bloques > 0 && c.valorBloque != null) {
+        m.izq(twoColumns(`${bloques} x 15 min x ${formatearCOP(c.valorBloque)}`, formatearCOP(bloques * c.valorBloque), COLUMNAS));
+      }
+    } else {
+      m.izq(labelValue("Horas", String(c.horasCobradas), COLUMNAS));
+    }
     c.periodos.forEach((p, n) => {
       if (c.periodos.length > 1) m.izq([`Día ${n + 1}`], true);
       for (const t of p.tramos) {
@@ -184,8 +198,8 @@ function pago(r: ReciboGuardado & { tipo: "pago" }, config: PrinterConfig): Line
       }
       if (p.topeAplicado) m.izq(twoColumns("Tope del día aplicado", formatearCOP(p.total), COLUMNAS));
     });
-    medioDePago(m, c.medioPago, c.referencia);
   }
+  medioDePago(m, c.medioPago, c.referencia);
 
   m.sep();
   m.total(c.total);
@@ -200,10 +214,10 @@ function mensualidad(r: ReciboGuardado & { tipo: "mensualidad" }, config: Printe
   const m = new Maqueta();
   cabecera(m, config, r, c.esRenovacion ? "RENOVACIÓN DE MENSUALIDAD" : "RECIBO DE MENSUALIDAD", true);
   m.sep();
+  bloqueVehiculo(m, c.tipoVehiculo, c.placa);
+  m.sep();
   m.izq(labelValue("Cliente", c.cliente, COLUMNAS));
   if (c.celular && limpiar(c.celular)) m.izq(labelValue("Celular", c.celular, COLUMNAS));
-  const [tipo, placa] = datosVehiculo(c.tipoVehiculo, c.placa);
-  m.izq(labelValuePair(tipo, placa, COLUMNAS));
   if (c.placaAlterna) m.izq(labelValue("Placa alt.", limpiar(c.placaAlterna).toUpperCase(), COLUMNAS));
   if (c.tarjeta && limpiar(c.tarjeta)) m.izq(labelValue("Tarjeta", c.tarjeta, COLUMNAS));
   m.sep();
@@ -244,9 +258,23 @@ function cierre(r: ReciboGuardado & { tipo: "cierre_caja" }, config: PrinterConf
   m.izq(twoColumns(`Transferencia (${c.movimientosTransferencia} mov.)`, formatearCOP(c.transferencia), COLUMNAS));
   m.izq(twoColumns(`TOTAL (${c.totalTransacciones} movimientos)`, formatearCOP(c.totalRecaudado), COLUMNAS), true);
 
+  const manuales = c.movimientosManuales ?? [];
+  if (manuales.length > 0) {
+    m.sep();
+    m.centro("MOVIMIENTOS MANUALES", true);
+    const sumar = (tipo: "ingreso" | "retiro") => manuales.filter((x) => x.tipo === tipo).reduce((t, x) => t + x.monto, 0);
+    m.izq(twoColumns("Total ingresos", formatearCOP(sumar("ingreso")), COLUMNAS));
+    m.izq(twoColumns("Total retiros", formatearCOP(sumar("retiro")), COLUMNAS));
+    for (const x of manuales) {
+      const etiqueta = `${formatearHora24(x.fecha)} ${x.tipo === "retiro" ? "Retiro" : "Ingreso"} ${x.medio === "efectivo" ? "Ef." : "Tr."}`;
+      m.izq(twoColumns(etiqueta, `${x.tipo === "retiro" ? "-" : "+"}${formatearCOP(x.monto)}`, COLUMNAS));
+      m.izq(envolver(`  Motivo: ${x.motivo}`, COLUMNAS));
+    }
+  }
+
   m.sep();
   m.centro("EFECTIVO EN CAJA", true);
-  m.izq(twoColumns("Esperado (base + cobrado)", formatearCOP(c.esperadoEfectivo), COLUMNAS), true);
+  m.izq(twoColumns("Esperado (con ingresos y retiros)", formatearCOP(c.esperadoEfectivo), COLUMNAS), true);
   if (c.efectivoContado != null) {
     m.izq(twoColumns("Contado", formatearCOP(c.efectivoContado), COLUMNAS));
     const d = c.diferenciaEfectivo ?? c.efectivoContado - c.esperadoEfectivo;

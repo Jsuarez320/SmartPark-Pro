@@ -1,3 +1,3 @@
 export type { LoginResponse, User } from "./types";
-export { LoginPage } from "./components/LoginPage";
+export { AccesoPage } from "./components/AccesoPage";
 export { useLoginPage } from "./hooks/useLoginPage";

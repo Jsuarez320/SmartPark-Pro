@@ -49,6 +49,8 @@ class TarifaVersion(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     tipo_vehiculo_id: Mapped[int] = mapped_column(ForeignKey("tipos_vehiculo.id"), index=True)
     valor_hora: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    valor_bloque_15: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    # LEGACY: ya no se usan en el cobro (se rellenan con valor_hora para cumplir las restricciones).
     valor_dia: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     valor_hora_festivo: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     valor_dia_festivo: Mapped[Decimal] = mapped_column(Numeric(12, 2))

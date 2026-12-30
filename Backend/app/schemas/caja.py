@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.schemas.base import CamelModel
 
@@ -19,6 +19,39 @@ class CerrarTurnoRequest(CamelModel):
     # Efectivo contado físicamente al cerrar.
     efectivo_contado: int = Field(ge=0, le=1_000_000_000)
     notas: str | None = Field(default=None, max_length=500)
+
+
+class UltimaBase(CamelModel):
+    """Bases con las que se abrió la última caja cerrada: se sugieren al abrir la siguiente."""
+
+    base_efectivo: int
+    base_transferencia: int
+
+
+class MovimientoManualRequest(CamelModel):
+    """Ingreso o retiro de dinero que no viene de un cobro (ej. cambio, pago a un proveedor)."""
+
+    tipo: Literal["ingreso", "retiro"]
+    medio: MedioPago = "efectivo"
+    monto: int = Field(gt=0, le=1_000_000_000)
+    motivo: str = Field(min_length=1, max_length=140)
+
+    @field_validator("motivo")
+    @classmethod
+    def _motivo(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Escribe el motivo del movimiento")
+        return v
+
+
+class MovimientoManual(CamelModel):
+    id: str
+    fecha: datetime
+    tipo: Literal["ingreso", "retiro"]
+    medio: MedioPago
+    monto: int
+    motivo: str
 
 
 # ------------------------------------------------------------------ resumen
@@ -54,7 +87,13 @@ class ResumenTurno(CamelModel):
     movimientos_transferencia: int
     total_transacciones: int
 
-    # Lo que debería haber: base + cobrado, por medio
+    # Movimientos manuales (ingresos y retiros con motivo), por medio de pago
+    ingresos_manuales_efectivo: int = 0
+    ingresos_manuales_transferencia: int = 0
+    retiros_efectivo: int = 0
+    retiros_transferencia: int = 0
+
+    # Lo que debería haber: base + cobrado + ingresos manuales − retiros, por medio
     esperado_efectivo: int
     esperado_transferencia: int
 
@@ -67,6 +106,7 @@ class ResumenTurno(CamelModel):
 
     # Detalle (solo en el turno actual, en el detalle de un turno y en el cierre)
     movimientos: list[Movimiento] | None = None
+    movimientos_manuales: list[MovimientoManual] | None = None
 
 
 # ------------------------------------------------------------------ reportes por periodo (admin)

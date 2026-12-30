@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Numeric, String,
+    Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric, String,
     UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import ENUM, UUID
@@ -98,6 +98,9 @@ class Membresia(Base):
         comment='activa | cancelada. "Vencida" se deriva de fecha_fin < hoy (no se actualiza por job).',
     )
     creado_por: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("usuarios.id"))
+    # Renovación con pago pendiente: fecha_fin ya incluye los `gracia_dias` extra; sin pago ni recibo.
+    pendiente_pago: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    gracia_dias: Mapped[int | None] = mapped_column(Integer)
     # LEGACY (esquema por planes): nullable; se retiran cuando el flujo nuevo reemplace al viejo.
     plan_id: Mapped[int | None] = mapped_column(ForeignKey("planes.id"))
     tarifa_id: Mapped[int | None] = mapped_column(ForeignKey("tarifas.id"))

@@ -60,6 +60,7 @@ Si deseas correr FastAPI localmente sin Docker para debugging:
 3. Instala los requerimientos:
    ```bash
    pip install -r requirements.txt
+   # Para correr las pruebas (pytest): pip install -r requirements-dev.txt
    ```
 4. Levanta el servidor uvicorn:
    ```bash

@@ -18,7 +18,7 @@ import { useCajaAbierta } from "@/modules/operaciones";
 import { isAdminRole, useAuthStore } from "@/stores/authStore";
 import { useUiStore } from "@/stores/uiStore";
 
-const NOMBRE_PARQUEADERO = "Parqueadero Central";
+const NOMBRE_PARQUEADERO = "Parqueadero La Doce con Primera";
 
 interface Seccion {
   to: string;
@@ -27,7 +27,6 @@ interface Seccion {
 }
 
 const NAVEGACION: Seccion[] = [
-  { to: "/", etiqueta: "Resumen del día", icono: LayoutGrid },
   { to: "/horas", etiqueta: "Clientes por horas", icono: Clock },
   { to: "/mensualidades", etiqueta: "Mensualidades", icono: CreditCard },
   { to: "/horarios", etiqueta: "Horarios de jornada", icono: CalendarDays },

@@ -1,6 +1,6 @@
 import { reciboDePrueba } from "./ejemplos.js";
 import { construirTicket } from "./ticketBuilder.js";
-import { guardarConfig, leerConfig } from "./printerConfig.js";
+import { NOMBRE_PARQUEADERO, guardarConfig, leerConfig } from "./printerConfig.js";
 import { FileDumpProvider } from "./providers/fileDumpProvider.js";
 import { WinspoolProvider } from "./providers/winspoolProvider.js";
 import type { PrinterConfig, PrinterProvider, ReciboGuardado } from "./types.js";
@@ -22,7 +22,7 @@ export function elegirProvider(config: PrinterConfig, userDataDir: string): Prin
 /** El encabezado de la prueba usa el configurado y rellena con ejemplos lo que esté vacío. */
 function conEncabezadoDeEjemplo(config: PrinterConfig): PrinterConfig {
   const ejemplo = {
-    nombre: "PARQUEADERO SMART PARK",
+    nombre: NOMBRE_PARQUEADERO,
     nit: "900.123.456-7",
     horario: "LUNES A VIERNES 6 AM A 8 PM\nSÁBADOS 7 AM A 2 PM",
     direccion: "CL 12 # 1 - 62 LA PLAYA",

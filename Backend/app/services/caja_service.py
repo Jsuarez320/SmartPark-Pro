@@ -18,15 +18,18 @@ from app.core.errors import NegocioError, traducir_errores
 from app.models.caja import CajaTransaccion, TurnoCaja
 from app.repositories import caja_repository as repo
 from app.repositories import recibo_repository
-from app.repositories.caja_repository import FilaMovimiento, FilaPeriodo, TotalesTurno
+from app.repositories.caja_repository import FilaMovimiento, FilaPeriodo, TotalesManuales, TotalesTurno
 from app.schemas.caja import (
     AbrirTurnoRequest,
     CerrarTurnoRequest,
     Desglose,
     Movimiento,
+    MovimientoManual,
+    MovimientoManualRequest,
     PorConcepto,
     ResumenTurno,
     Transaccion,
+    UltimaBase,
 )
 
 _UNIDADES = {"Día": "day", "Semana": "week", "Mes": "month", "Año": "year"}
@@ -66,6 +69,17 @@ def _movimiento(f: FilaMovimiento) -> Movimiento:
     )
 
 
+def _manual(m: CajaTransaccion) -> MovimientoManual:
+    return MovimientoManual(
+        id=str(m.id),
+        fecha=m.created_at,
+        tipo="retiro" if m.tipo == repo.TIPO_RETIRO else "ingreso",
+        medio=m.metodo,  # type: ignore[arg-type]
+        monto=entero(m.monto),
+        motivo=m.concepto,
+    )
+
+
 def construir_resumen(
     turno: TurnoCaja,
     abierto_por: str,
@@ -75,11 +89,15 @@ def construir_resumen(
     ahora: datetime,
     recibo_id: uuid.UUID | None = None,
     recibo_numero: int | None = None,
+    manuales: TotalesManuales = TotalesManuales(),
+    lista_manuales: list[CajaTransaccion] | None = None,
 ) -> ResumenTurno:
-    """Arma el resumen. Esperado por medio = base inicial + cobrado en ese medio."""
+    """Arma el resumen. Esperado por medio = base inicial + cobrado + ingresos manuales − retiros."""
     base_ef, base_tr = entero(turno.base_efectivo), entero(turno.base_transferencia)
     efectivo, transferencia = entero(totales.efectivo), entero(totales.transferencia)
-    esperado_ef = base_ef + efectivo
+    ing_ef, ing_tr = entero(manuales.ingresos_efectivo), entero(manuales.ingresos_transferencia)
+    ret_ef, ret_tr = entero(manuales.retiros_efectivo), entero(manuales.retiros_transferencia)
+    esperado_ef = base_ef + efectivo + ing_ef - ret_ef
     contado = None if turno.monto_cierre is None else entero(turno.monto_cierre)
     fin = turno.fecha_cierre or ahora
     horas = round((fin - turno.fecha_apertura).total_seconds() / 3600, 1)
@@ -100,14 +118,19 @@ def construir_resumen(
         movimientos_efectivo=totales.movimientos_efectivo,
         movimientos_transferencia=totales.movimientos_transferencia,
         total_transacciones=totales.movimientos_efectivo + totales.movimientos_transferencia,
+        ingresos_manuales_efectivo=ing_ef,
+        ingresos_manuales_transferencia=ing_tr,
+        retiros_efectivo=ret_ef,
+        retiros_transferencia=ret_tr,
         esperado_efectivo=esperado_ef,
-        esperado_transferencia=base_tr + transferencia,
+        esperado_transferencia=base_tr + transferencia + ing_tr - ret_tr,
         efectivo_contado=contado,
         diferencia_efectivo=None if contado is None else contado - esperado_ef,
         notas=turno.notas,
         recibo_id=None if recibo_id is None else str(recibo_id),
         recibo_numero=recibo_numero,
         movimientos=None if movimientos is None else [_movimiento(f) for f in movimientos],
+        movimientos_manuales=None if lista_manuales is None else [_manual(m) for m in lista_manuales],
     )
 
 
@@ -118,11 +141,14 @@ def _ahora() -> datetime:
 def _resumen_de(db: Session, turno_id: uuid.UUID, *, con_detalle: bool) -> ResumenTurno:
     fila = repo.listar_turnos(db, 1, turno_id)[0]
     totales = repo.totales_por_turno(db, [turno_id])[turno_id]
+    manuales = repo.totales_manuales_por_turno(db, [turno_id])[turno_id]
     movimientos = repo.listar_movimientos(db, turno_id) if con_detalle else None
+    lista_manuales = repo.listar_manuales(db, turno_id) if con_detalle else None
     recibo = recibo_repository.obtener_de_turno(db, turno_id) if fila.turno.estado == "cerrada" else None
     return construir_resumen(
         fila.turno, fila.abierto_por, fila.cerrado_por, totales, movimientos, _ahora(),
         recibo.id if recibo else None, recibo.numero if recibo else None,
+        manuales, lista_manuales,
     )
 
 
@@ -141,6 +167,39 @@ def abrir_turno(db: Session, data: AbrirTurnoRequest, usuario_id: uuid.UUID) -> 
     return _resumen_de(db, turno.id, con_detalle=True)
 
 
+def ultima_base(db: Session) -> UltimaBase | None:
+    """Bases con las que se abrió la última caja cerrada (no incluye lo cobrado). None si no hay ninguna."""
+    turno = repo.ultimo_turno_cerrado(db)
+    if turno is None:
+        return None
+    return UltimaBase(base_efectivo=entero(turno.base_efectivo), base_transferencia=entero(turno.base_transferencia))
+
+
+def registrar_movimiento_manual(
+    db: Session, data: MovimientoManualRequest, usuario_id: uuid.UUID
+) -> ResumenTurno:
+    """Ingreso o retiro manual con motivo en la caja abierta. Un retiro no puede superar lo que hay en ese medio."""
+    with traducir_errores(db):
+        turno = exigir_turno_abierto(db, bloqueo="share")
+        if data.tipo == "retiro":
+            totales = repo.totales_por_turno(db, [turno.id])[turno.id]
+            manuales = repo.totales_manuales_por_turno(db, [turno.id])[turno.id]
+            if data.medio == "efectivo":
+                disponible = entero(turno.base_efectivo) + entero(totales.efectivo)
+                disponible += entero(manuales.ingresos_efectivo) - entero(manuales.retiros_efectivo)
+            else:
+                disponible = entero(turno.base_transferencia) + entero(totales.transferencia)
+                disponible += entero(manuales.ingresos_transferencia) - entero(manuales.retiros_transferencia)
+            if data.monto > disponible:
+                raise NegocioError(422, f"No hay tanto en la caja: disponible en {data.medio} ${disponible:,}".replace(",", "."))
+        repo.crear_manual(
+            db, turno.id, repo.TIPO_RETIRO if data.tipo == "retiro" else repo.TIPO_INGRESO_MANUAL,
+            data.motivo, data.medio, data.monto,
+        )
+        db.commit()
+    return _resumen_de(db, turno.id, con_detalle=True)
+
+
 def cerrar_turno(db: Session, data: CerrarTurnoRequest, usuario_id: uuid.UUID) -> ResumenTurno:
     """Cierra la caja abierta y guarda el recibo del cierre (snapshot del resumen)."""
     with traducir_errores(db):
@@ -154,8 +213,11 @@ def cerrar_turno(db: Session, data: CerrarTurnoRequest, usuario_id: uuid.UUID) -
         fila = repo.listar_turnos(db, 1, turno_id)[0]
         totales = repo.totales_por_turno(db, [turno_id])[turno_id]
         movimientos = repo.listar_movimientos(db, turno_id)
+        manuales = repo.totales_manuales_por_turno(db, [turno_id])[turno_id]
+        lista_manuales = repo.listar_manuales(db, turno_id)
         resumen = construir_resumen(
-            fila.turno, fila.abierto_por, fila.cerrado_por, totales, movimientos, _ahora()
+            fila.turno, fila.abierto_por, fila.cerrado_por, totales, movimientos, _ahora(),
+            manuales=manuales, lista_manuales=lista_manuales,
         )
         recibo = recibo_repository.crear(
             db,
@@ -177,10 +239,14 @@ def obtener_turno(db: Session, turno_id: uuid.UUID) -> ResumenTurno:
 def historial_turnos(db: Session, limite: int) -> list[ResumenTurno]:
     """Turnos cerrados y abierto, del más reciente al más antiguo (sin detalle de movimientos)."""
     filas = repo.listar_turnos(db, limite)
-    totales = repo.totales_por_turno(db, [f.turno.id for f in filas])
+    ids = [f.turno.id for f in filas]
+    totales = repo.totales_por_turno(db, ids)
+    manuales = repo.totales_manuales_por_turno(db, ids)
     ahora = _ahora()
     return [
-        construir_resumen(f.turno, f.abierto_por, f.cerrado_por, totales[f.turno.id], None, ahora)
+        construir_resumen(
+            f.turno, f.abierto_por, f.cerrado_por, totales[f.turno.id], None, ahora, manuales=manuales[f.turno.id]
+        )
         for f in filas
     ]
 

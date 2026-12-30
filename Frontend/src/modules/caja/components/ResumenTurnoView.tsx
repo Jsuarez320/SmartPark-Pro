@@ -8,6 +8,8 @@ function TarjetaMedio({
   base,
   cobrado,
   movimientos,
+  manuales,
+  retiros,
   esperado,
   etiquetaEsperado,
 }: {
@@ -16,6 +18,8 @@ function TarjetaMedio({
   base: number;
   cobrado: number;
   movimientos: number;
+  manuales: number;
+  retiros: number;
   esperado: number;
   etiquetaEsperado: string;
 }) {
@@ -36,6 +40,18 @@ function TarjetaMedio({
           <dt>Cobrado ({movimientos} {movimientos === 1 ? "movimiento" : "movimientos"})</dt>
           <dd className="font-medium text-text-secondary">{formatCurrencyCOP(cobrado)}</dd>
         </div>
+        {manuales > 0 && (
+          <div className="flex justify-between text-text-muted">
+            <dt>Ingresos manuales</dt>
+            <dd className="font-medium text-text-secondary">{formatCurrencyCOP(manuales)}</dd>
+          </div>
+        )}
+        {retiros > 0 && (
+          <div className="flex justify-between text-text-muted">
+            <dt>Retiros</dt>
+            <dd className="font-medium text-destructive">−{formatCurrencyCOP(retiros)}</dd>
+          </div>
+        )}
       </dl>
     </div>
   );
@@ -75,8 +91,10 @@ export function ResumenTurnoView({ resumen, conMovimientos = true }: { resumen: 
           base={resumen.baseEfectivo}
           cobrado={resumen.efectivo}
           movimientos={resumen.movimientosEfectivo}
+          manuales={resumen.ingresosManualesEfectivo}
+          retiros={resumen.retirosEfectivo}
           esperado={resumen.esperadoEfectivo}
-          etiquetaEsperado="Esperado en caja (base + cobrado)"
+          etiquetaEsperado="Esperado en caja (base + cobrado + ingresos − retiros)"
         />
         <TarjetaMedio
           titulo="Transferencias"
@@ -84,8 +102,10 @@ export function ResumenTurnoView({ resumen, conMovimientos = true }: { resumen: 
           base={resumen.baseTransferencia}
           cobrado={resumen.transferencia}
           movimientos={resumen.movimientosTransferencia}
+          manuales={resumen.ingresosManualesTransferencia}
+          retiros={resumen.retirosTransferencia}
           esperado={resumen.esperadoTransferencia}
-          etiquetaEsperado="Esperado (base + cobrado)"
+          etiquetaEsperado="Esperado (base + cobrado + ingresos − retiros)"
         />
         <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
@@ -109,6 +129,26 @@ export function ResumenTurnoView({ resumen, conMovimientos = true }: { resumen: 
           </div>
           <DiferenciaEfectivo diferencia={resumen.diferenciaEfectivo} />
           {resumen.notas && <p className="w-full text-sm text-text-muted">Notas: {resumen.notas}</p>}
+        </div>
+      )}
+
+      {conMovimientos && resumen.movimientosManuales && resumen.movimientosManuales.length > 0 && (
+        <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
+          <h3 className="mb-3 text-sm font-bold text-text-secondary">Ingresos y retiros manuales</h3>
+          <ul className="divide-y divide-border-light text-sm">
+            {resumen.movimientosManuales.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="text-text-muted">
+                  {formatHora(m.fecha)} · <span className="font-semibold text-text-secondary">{m.tipo === "retiro" ? "Retiro" : "Ingreso"}</span>{" "}
+                  ({m.medio}) · {m.motivo}
+                </span>
+                <span className={`font-bold ${m.tipo === "retiro" ? "text-destructive" : "text-text-primary"}`}>
+                  {m.tipo === "retiro" ? "−" : "+"}
+                  {formatCurrencyCOP(m.monto)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

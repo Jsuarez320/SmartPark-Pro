@@ -4,7 +4,10 @@ import { crearConstructor } from "./ticketBuilder.js";
 import type { PrinterConfig } from "./types.js";
 
 const NOMBRE_ARCHIVO = "printer-config.json";
-/** Mismo patrón que valida el provider USB: previene inyección de comandos. */
+export const NOMBRE_PARQUEADERO = "PARQUEADERO LA DOCE CON PRIMERA";
+/** Nombre que traían las configuraciones guardadas antes del cambio de identidad. */
+const NOMBRE_ANTERIOR = "PARQUEADERO SMART PARK";
+
 export const CONFIG_POR_DEFECTO: PrinterConfig = {
   // 'dump' es el modo seguro: no manda nada a ninguna impresora hasta que se elija 'usb'.
   modo: "dump",
@@ -12,7 +15,7 @@ export const CONFIG_POR_DEFECTO: PrinterConfig = {
   characterSet: "PC858_EURO",
   abrirCajon: false,
   encabezado: {
-    nombre: "PARQUEADERO SMART PARK",
+    nombre: NOMBRE_PARQUEADERO,
     nit: "",
     horario: "",
     direccion: "",
@@ -77,14 +80,12 @@ export function validarConfig(raw: unknown): PrinterConfig {
 /** Mezcla por campos para tolerar JSON de versiones anteriores a los que les falte alguna clave. */
 function conDefectos(raw: unknown): unknown {
   if (!esObjeto(raw)) return raw;
-  return {
-    ...CONFIG_POR_DEFECTO,
-    ...raw,
-    encabezado: {
-      ...CONFIG_POR_DEFECTO.encabezado,
-      ...(esObjeto(raw.encabezado) ? raw.encabezado : {}),
-    },
+  const encabezado = {
+    ...CONFIG_POR_DEFECTO.encabezado,
+    ...(esObjeto(raw.encabezado) ? raw.encabezado : {}),
   };
+  if (encabezado.nombre === NOMBRE_ANTERIOR) encabezado.nombre = NOMBRE_PARQUEADERO;
+  return { ...CONFIG_POR_DEFECTO, ...raw, encabezado };
 }
 
 function rutaConfig(dir: string): string {

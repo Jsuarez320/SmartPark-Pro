@@ -8,6 +8,7 @@ import { formatDiaLargo } from "@/shared/utils/formatters";
 import { normalizarPlaca } from "@/shared/utils/placa";
 import { PanelPago, ResultadoOperacion, useOperacion, usePatio } from "@/modules/operaciones";
 import { NOMBRE_JORNADA, type Mensualidad } from "../mensualidades.types";
+import { EstadoBadge, textoDias } from "./EstadoBadge";
 
 /** Busca por tarjeta o placa exacta. Si hay varias, gana la que no está vencida y vence más tarde. */
 function buscarMensualidad(items: Mensualidad[], texto: string): Mensualidad | undefined {
@@ -87,7 +88,7 @@ export function ControlAcceso({ items }: { items: Mensualidad[] }) {
           onKeyDown={(e) => {
             if (e.key === "Escape") cambiar("");
           }}
-          placeholder="TC-001 O ABC123"
+          placeholder="ABC123"
           aria-label="Tarjeta o placa"
           maxLength={32}
           autoFocus
@@ -100,13 +101,22 @@ export function ControlAcceso({ items }: { items: Mensualidad[] }) {
         <div aria-live="polite" className="mt-3 rounded-lg border border-dashed border-border bg-background p-4 text-sm text-text-secondary">
           {mensualidad ? (
             <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="text-text-primary">{mensualidad.cliente}</strong>
+                <EstadoBadge estado={mensualidad.estado} sinGracia={mensualidad.pendientePago} />
+              </div>
               <p>
-                <strong className="text-text-primary">{mensualidad.cliente}</strong> · Placa{" "}
-                <strong className="font-mono text-text-primary">{placa}</strong> · Jornada {NOMBRE_JORNADA[mensualidad.jornada].toLowerCase()} ·
-                Hasta {formatDiaLargo(mensualidad.fechaFin)}
+                Tipo <strong className="text-text-primary">Mensualidad</strong> · <span className="capitalize">{mensualidad.tipoVehiculo}</span> · Placa{" "}
+                <strong className="font-mono text-text-primary">{placa}</strong> · Jornada {NOMBRE_JORNADA[mensualidad.jornada].toLowerCase()}
+              </p>
+              <p>
+                Hasta {formatDiaLargo(mensualidad.fechaFin)} · <strong className="text-text-primary">{textoDias(mensualidad.diasRestantes)}</strong>
               </p>
               {mensualidad.estado === "vencida" && (
                 <p className="font-semibold text-destructive">Mensualidad vencida: se cobrará por horas.</p>
+              )}
+              {mensualidad.estado === "pendiente_pago" && (
+                <p className="font-semibold text-orange-700">Tiene un pago pendiente: recuérdale que debe renovar.</p>
               )}
               {!escrita && placas.length > 1 && (
                 <div role="radiogroup" aria-label="Placa que ingresa o sale" className="flex gap-2">

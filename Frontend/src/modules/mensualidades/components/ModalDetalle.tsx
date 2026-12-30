@@ -45,7 +45,7 @@ export function ModalDetalle({ id, onClose, onRenovar, onEditar }: ModalDetalleP
               <p className="text-sm text-text-muted">{data.cliente}</p>
             </div>
             <div className="text-right">
-              <EstadoBadge estado={data.estado} />
+              <EstadoBadge estado={data.estado} sinGracia={data.pendientePago} />
               <p className="mt-1 text-xs text-text-muted">{textoDias(data.diasRestantes)}</p>
             </div>
           </div>

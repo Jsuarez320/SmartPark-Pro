@@ -13,6 +13,7 @@ import { useHorariosJornada, useMensualidades, useResumenMensualidades } from ".
 import {
   NOMBRE_JORNADA,
   NOMBRE_PERIODO,
+  horaLegible,
   type EstadoMensualidad,
   type HorariosJornada,
   type Jornada,
@@ -28,7 +29,8 @@ const COLUMNAS = ["Cliente", "Placas", "Plan / Jornada", "Vigencia", "Estado"];
 function horarioDe(jornada: Jornada, h: HorariosJornada | undefined): string {
   if (jornada === "completa") return "Sin restricción de horario";
   if (!h) return "";
-  return jornada === "manana" ? `${h.jornadaMananaInicio} - ${h.jornadaMananaFin}` : `${h.jornadaTardeInicio} - ${h.jornadaTardeFin}`;
+  const [ini, fin] = jornada === "manana" ? [h.jornadaMananaInicio, h.jornadaMananaFin] : [h.jornadaTardeInicio, h.jornadaTardeFin];
+  return `${horaLegible(ini)} – ${horaLegible(fin)}`;
 }
 
 function textoVigencia(dias: number): string {
@@ -69,10 +71,11 @@ export function MensualidadesPage() {
       <AvisoCobro gestion={gestion} />
       <ControlAcceso items={todas.data ?? []} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <TarjetaDato etiqueta="Total" valor={r ? r.vigentes + r.porVencer + r.vencidas : "—"} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <TarjetaDato etiqueta="Total" valor={r ? r.vigentes + r.porVencer + r.pendientesPago + r.vencidas : "—"} />
         <TarjetaDato etiqueta="Activas" valor={r?.vigentes ?? "—"} claseValor="text-green-700" />
         <TarjetaDato etiqueta="Por vencer" valor={r?.porVencer ?? "—"} claseValor="text-amber-700" />
+        <TarjetaDato etiqueta="Pendientes de pago" valor={r?.pendientesPago ?? "—"} claseValor="text-orange-700" />
         <TarjetaDato etiqueta="Vencidas" valor={r?.vencidas ?? "—"} claseValor="text-red-700" />
       </div>
 
@@ -96,6 +99,7 @@ export function MensualidadesPage() {
           <option value="todas">Todos los estados</option>
           <option value="vigente">Activas</option>
           <option value="por_vencer">Por vencer</option>
+          <option value="pendiente_pago">Pendientes de pago</option>
           <option value="vencida">Vencidas</option>
         </select>
       </div>
@@ -151,7 +155,7 @@ export function MensualidadesPage() {
                     <p className="text-xs text-text-muted">{textoVigencia(m.diasRestantes)}</p>
                   </td>
                   <td className="px-4 py-3">
-                    <EstadoBadge estado={m.estado} />
+                    <EstadoBadge estado={m.estado} sinGracia={m.pendientePago} />
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">

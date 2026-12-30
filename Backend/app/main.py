@@ -4,6 +4,7 @@ from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 
+from app.core.config import settings
 from app.core.database import engine
 from app.core.rate_limit import limiter
 from app.core.errors import NegocioError
@@ -14,6 +15,7 @@ from app.routers.mensualidades import router as mensualidades_router
 from app.routers.operaciones import router as operaciones_router
 from app.routers.recibos import router as recibos_router
 from app.routers.tarifas import router as tarifas_router
+from app.routers.usuarios import setup_router
 
 app = FastAPI()
 
@@ -36,7 +38,7 @@ def negocio_error_handler(request: Request, exc: NegocioError):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+    allow_origins=[o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -49,6 +51,7 @@ app.include_router(recibos_router)
 app.include_router(caja_router)
 app.include_router(dashboard_router)
 app.include_router(tarifas_router)
+app.include_router(setup_router)
 
 @app.get("/")
 def root():

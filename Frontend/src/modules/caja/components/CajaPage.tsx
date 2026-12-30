@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Banknote, Loader2, Printer } from "lucide-react";
+import { ArrowLeftRight, Banknote, Loader2, Printer } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { AvisoImpresion } from "@/shared/components/AvisoImpresion";
 import { ErrorBanner } from "@/shared/components/ErrorBanner";
@@ -13,6 +13,7 @@ import { useTurnoActual } from "../hooks/useCaja";
 import { reciboDeCierre } from "../services/caja.service";
 import type { ResumenTurno } from "../caja.types";
 import { HistorialTurnos } from "./HistorialTurnos";
+import { ModalMovimientoCaja } from "./ModalMovimientoCaja";
 import { PanelApertura } from "./PanelApertura";
 import { PanelCierre } from "./PanelCierre";
 import { ReportesPeriodo } from "./ReportesPeriodo";
@@ -27,6 +28,7 @@ export function CajaPage() {
 
   // Con la caja cerrada se muestra primero el aviso; el formulario se abre con «Abrir caja».
   const [abriendo, setAbriendo] = useState(false);
+  const [movimientoAbierto, setMovimientoAbierto] = useState(false);
 
   const alCerrar = (resumen: ResumenTurno) => {
     setAbriendo(false);
@@ -78,8 +80,14 @@ export function CajaPage() {
         </div>
       ) : turno ? (
         <>
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" onClick={() => setMovimientoAbierto(true)} className="gap-2 font-semibold">
+              <ArrowLeftRight className="size-4" /> Ingreso o retiro de dinero
+            </Button>
+          </div>
           <ResumenTurnoView resumen={turno} />
           <PanelCierre turno={turno} onCerrada={alCerrar} />
+          <ModalMovimientoCaja open={movimientoAbierto} onClose={() => setMovimientoAbierto(false)} />
         </>
       ) : abriendo ? (
         <PanelApertura />

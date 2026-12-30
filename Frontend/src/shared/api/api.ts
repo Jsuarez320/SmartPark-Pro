@@ -2,7 +2,8 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/stores/authStore";
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8000"
+  // App instalada: la da Electron. Desarrollo o navegador: variable de entorno.
+  baseURL: window.smartpark?.apiUrl ?? import.meta.env.VITE_API_URL ?? "http://localhost:8000"
 });
 
 api.interceptors.request.use((config) => {

@@ -17,11 +17,7 @@ def snapshot_tarifa(version: TarifaVersion, gracia_minutos: int) -> dict:
     return {
         "versionId": version.id,
         "valorHora": entero(version.valor_hora),
-        "valorDia": entero(version.valor_dia),
-        "valorHoraFestivo": entero(version.valor_hora_festivo),
-        "valorDiaFestivo": entero(version.valor_dia_festivo),
-        "nocturnaActiva": version.nocturna_activa,
-        "valorHoraNocturna": None if version.valor_hora_nocturna is None else entero(version.valor_hora_nocturna),
+        "valorBloque": entero(version.valor_bloque_15),
         "graciaMinutos": gracia_minutos,
     }
 
@@ -85,6 +81,9 @@ def contenido_pago(
         "minutosTotales": minutos_totales,
         "minutosCobrados": 0 if cobro is None else cobro["minutosCobrados"],
         "horasCobradas": 0 if cobro is None else cobro["horasCobradas"],
+        "bloquesCobrados": 0 if cobro is None else cobro.get("bloquesCobrados", 0),
+        "valorHora": None if cobro is None else cobro.get("valorHora"),
+        "valorBloque": None if cobro is None else cobro.get("valorBloque"),
         "topeAplicado": False if cobro is None else cobro["topeAplicado"],
         "periodos": [] if cobro is None else cobro["periodos"],
         "tarifa": tarifa,

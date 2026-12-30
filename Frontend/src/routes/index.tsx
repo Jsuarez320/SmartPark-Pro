@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppLayout } from "@/routes/AppLayout";
 import { RoleGuard } from "@/routes/RoleGuard";
-import { LoginPage } from "@/modules/auth";
+import { AccesoPage } from "@/modules/auth";
 import { ClientesPorHorasPage } from "@/modules/operaciones";
 import { MensualidadesPage } from "@/modules/mensualidades";
 import { CajaPage } from "@/modules/caja";
@@ -9,19 +9,18 @@ import { RecibosPage } from "@/modules/recibos";
 import { HorariosJornadaPage, TarifasPage } from "@/modules/tarifas";
 import { ConfiguracionPage } from "@/modules/configuracion";
 import { DashboardPage } from "@/modules/dashboard";
-import { ResumenDiaPage } from "@/modules/resumen";
 
 export const router = createBrowserRouter([
   {
     path: "/login",
-    element: <LoginPage />,
+    element: <AccesoPage />,
   },
   {
     path: "/",
     element: <AppLayout />,
     children: [
       // Pantallas de todos los usuarios; lo que es solo de administrador lo decide cada una.
-      { index: true, element: <ResumenDiaPage /> },
+      { index: true, element: <Navigate to="/horas" replace /> },
       { path: "horas", element: <ClientesPorHorasPage /> },
       { path: "mensualidades", element: <MensualidadesPage /> },
       { path: "horarios", element: <HorariosJornadaPage /> },

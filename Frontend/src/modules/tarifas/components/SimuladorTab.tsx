@@ -3,11 +3,9 @@ import { Calculator, Loader2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Campo, ErrorBanner } from "@/shared/components/ErrorBanner";
-import { formatCurrencyCOP, formatDuracion, formatFechaHoraCompleta, getApiError } from "@/shared/utils/formatters";
+import { formatCurrencyCOP, formatDuracion, getApiError } from "@/shared/utils/formatters";
 import { useSimularCobro } from "../hooks/useTarifas";
 import type { TipoVehiculo } from "../tarifas.types";
-
-const NOMBRE_TRAMO = { normal: "Hora normal", nocturna: "Hora nocturna", festivo: "Hora dom/festivo" } as const;
 
 /** "2026-11-23T10:00" (hora local del equipo) → ISO con zona horaria. */
 const aISO = (local: string) => new Date(local).toISOString();
@@ -69,34 +67,30 @@ export function SimuladorTab() {
             </div>
             <div className="text-right text-sm text-text-muted">
               <p>Permanencia: {formatDuracion(r.minutosTotales)}</p>
-              <p>Horas cobradas: {r.horasCobradas}</p>
+              <p>Cobrado: {formatDuracion(r.minutosCobrados)}</p>
             </div>
           </div>
           {r.total === 0 && <p className="mt-3 text-sm text-text-muted">Dentro del tiempo de gracia: no se cobra.</p>}
-          <div className="mt-4 space-y-3">
-            {r.periodos.map((p, n) => (
-              <div key={p.inicio} className="rounded-lg border border-border-light bg-background p-3 text-sm">
-                <p className="mb-2 font-semibold text-text-secondary">
-                  {r.periodos.length > 1 ? `Día ${n + 1} · ` : ""}
-                  {formatFechaHoraCompleta(p.inicio)} → {formatFechaHoraCompleta(p.fin)}
-                </p>
-                {p.tramos.map((t) => (
-                  <div key={t.tipo} className="flex justify-between text-text-secondary">
-                    <span>
-                      {t.horas} h · {NOMBRE_TRAMO[t.tipo]} × {formatCurrencyCOP(t.valorHora)}
-                    </span>
-                    <span>{formatCurrencyCOP(t.subtotal)}</span>
-                  </div>
-                ))}
-                {p.topeAplicado && (
-                  <div className="mt-1 flex justify-between font-semibold text-brand">
-                    <span>Tope del día aplicado</span>
-                    <span>{formatCurrencyCOP(p.total)}</span>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+          {r.total > 0 && (
+            <div className="mt-4 space-y-1 rounded-lg border border-border-light bg-background p-3 text-sm text-text-secondary">
+              {r.horasCobradas > 0 && (
+                <div className="flex justify-between">
+                  <span>
+                    {r.horasCobradas} h × {formatCurrencyCOP(r.valorHora)}
+                  </span>
+                  <span>{formatCurrencyCOP(r.horasCobradas * r.valorHora)}</span>
+                </div>
+              )}
+              {r.bloquesCobrados > 0 && (
+                <div className="flex justify-between">
+                  <span>
+                    {r.bloquesCobrados} × 15 min × {formatCurrencyCOP(r.valorBloque)}
+                  </span>
+                  <span>{formatCurrencyCOP(r.bloquesCobrados * r.valorBloque)}</span>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       )}
     </div>

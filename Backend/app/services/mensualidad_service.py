@@ -10,7 +10,7 @@ propio pago). Reglas (aprobadas en la auditoría):
 * Una placa (principal o alterna) pertenece a una sola mensualidad vigente a la vez; la tarjeta también.
 """
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -60,8 +60,10 @@ def _a_out(f: FilaMensualidad, hoy: date, umbral: int) -> MensualidadOut:
         fecha_inicio=m.fecha_inicio,
         fecha_fin=m.fecha_fin,
         dias_restantes=(m.fecha_fin - hoy).days,
-        estado=estado_mensualidad(m.fecha_fin, hoy, umbral),
+        estado=estado_mensualidad(m.fecha_fin, hoy, umbral, m.pendiente_pago),
         valor_pagado=entero(m.valor_pagado),
+        pendiente_pago=m.pendiente_pago,
+        gracia_dias=m.gracia_dias,
     )
 
 
@@ -91,10 +93,14 @@ def listar(db: Session, estado: EstadoMensualidad | None, q: str | None) -> list
 def resumen(db: Session) -> ResumenMensualidades:
     """Contadores para la alerta de vencimientos."""
     hoy, umbral = _contexto(db)
-    estados = [estado_mensualidad(f.membresia.fecha_fin, hoy, umbral) for f in repo.listar_mensualidades(db)]
+    estados = [
+        estado_mensualidad(f.membresia.fecha_fin, hoy, umbral, f.membresia.pendiente_pago)
+        for f in repo.listar_mensualidades(db)
+    ]
     return ResumenMensualidades(
         vigentes=estados.count("vigente"),
         por_vencer=estados.count("por_vencer"),
+        pendientes_pago=estados.count("pendiente_pago"),
         vencidas=estados.count("vencida"),
         umbral_dias=umbral,
     )
@@ -282,6 +288,37 @@ def renovar(db: Session, membresia_id: uuid.UUID, data: RenovarRequest, usuario:
         respuesta = _respuesta(db, vehiculo.id, recibo, f"Mensualidad renovada: {vehiculo.placa}", hoy, umbral)
         db.commit()
     return respuesta
+
+
+# ------------------------------------------------------------------ renovar con pago pendiente
+def renovar_pendiente(db: Session, membresia_id: uuid.UUID, usuario: Usuario) -> MensualidadResponse:
+    """Extiende el vencimiento `dias_gracia_pendiente` días desde el vencimiento anterior, sin cobrar ni
+    imprimir recibo. Queda «pendiente de pago» hasta que se renueve con pago; al acabar la gracia, vencida."""
+    with traducir_errores(db):
+        hoy, umbral = _contexto(db)
+        m = repo.obtener(db, membresia_id)
+        if m is None:
+            raise NegocioError(404, "La mensualidad no existe")
+        vehiculo = repo.bloquear_vehiculo(db, m.vehiculo_id)
+        ultima = repo.ultima_activa_del_vehiculo(db, m.vehiculo_id)
+        if vehiculo is None or ultima is None:
+            raise NegocioError(409, "La mensualidad fue cancelada y no se puede renovar")
+        if ultima.pendiente_pago:
+            raise NegocioError(409, "Esta mensualidad ya tiene un pago pendiente. Renueva con pago para ponerla al día.")
+
+        dias = tarifa_service.obtener_configuracion(db).dias_gracia_pendiente
+        nuevo_fin = ultima.fecha_fin + timedelta(days=dias)
+        if nuevo_fin < hoy:
+            raise NegocioError(
+                409, f"El periodo de gracia ({dias} días desde el {ultima.fecha_fin.isoformat()}) ya terminó. Renueva con pago."
+            )
+        ultima.fecha_fin = nuevo_fin
+        ultima.pendiente_pago = True
+        ultima.gracia_dias = dias
+        db.flush()
+        salida = _a_out(_fila_o_error(db, vehiculo.id), hoy, umbral)
+        db.commit()
+    return salida
 
 
 # ------------------------------------------------------------------ editar
