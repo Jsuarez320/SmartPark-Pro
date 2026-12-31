@@ -1,6 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { reciboDePrueba } from "./ejemplos.js";
-import { componerTicket } from "./plantillas.js";
-import { construirTicket, type Linea } from "./ticketBuilder.js";
+import { construirTicketImagen, renderizarTicket } from "./ticketImagen.js";
 import { NOMBRE_PARQUEADERO, guardarConfig, leerConfig } from "./printerConfig.js";
 import { FileDumpProvider } from "./providers/fileDumpProvider.js";
 import { WinspoolProvider } from "./providers/winspoolProvider.js";
@@ -44,6 +46,29 @@ function conEncabezadoDeEjemplo(config: PrinterConfig): PrinterConfig {
   };
 }
 
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Logo del recibo. Un `logo.png` / `logo.jpg` en la carpeta de datos de la app tiene prioridad;
+ * si no hay, se usa el icono de la app (dist/icon.png instalada, public/icon.png en desarrollo).
+ */
+function leerLogo(userDataDir: string): string | undefined {
+  const candidatos: [string, string][] = [
+    [path.join(userDataDir, "logo.png"), "image/png"],
+    [path.join(userDataDir, "logo.jpg"), "image/jpeg"],
+    [path.join(AQUI, "../../dist/icon.png"), "image/png"],
+    [path.join(AQUI, "../../public/icon.png"), "image/png"],
+  ];
+  for (const [archivo, mime] of candidatos) {
+    try {
+      return `data:${mime};base64,${fs.readFileSync(archivo).toString("base64")}`;
+    } catch {
+      /* siguiente candidato */
+    }
+  }
+  return undefined;
+}
+
 /**
  * ÚNICO servicio de impresión. Imprime cualquier recibo guardado (ingreso, pago, mensualidad o
  * cierre de caja) con su plantilla. `userDataDir` = app.getPath('userData'), inyectado desde
@@ -59,7 +84,7 @@ export function crearPrinterService(userDataDir: string) {
   };
 
   async function imprimir(recibo: ReciboGuardado, config: PrinterConfig): Promise<void> {
-    const buffer = construirTicket(recibo, config);
+    const buffer = await construirTicketImagen(recibo, config, leerLogo(userDataDir));
     await elegirProvider(config, userDataDir).imprimir(buffer);
   }
 
@@ -67,8 +92,11 @@ export function crearPrinterService(userDataDir: string) {
     getConfig: (): PrinterConfig => leerConfig(userDataDir),
     setConfig: (raw: unknown): PrinterConfig => guardarConfig(userDataDir, raw),
     imprimirRecibo: (recibo: ReciboGuardado) => enSerie(() => imprimir(recibo, leerConfig(userDataDir))),
-    /** Líneas ya maquetadas del ticket, para mostrarlas en pantalla sin imprimir. */
-    previsualizarRecibo: (recibo: ReciboGuardado): Linea[] => componerTicket(recibo, leerConfig(userDataDir)),
+    /** Imagen del ticket (los mismos puntos que se imprimirían), para mostrarla sin imprimir. */
+    previsualizarRecibo: async (recibo: ReciboGuardado) => {
+      const { mono, vistaPrevia } = await renderizarTicket(recibo, leerConfig(userDataDir), leerLogo(userDataDir));
+      return { imagen: vistaPrevia, ancho: mono.ancho, alto: mono.alto };
+    },
     imprimirPrueba: () =>
       enSerie(() => imprimir(reciboDePrueba(), conEncabezadoDeEjemplo(leerConfig(userDataDir)))),
   };

@@ -23,6 +23,10 @@ protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
 ]);
 
+// El tiquete se dibuja en una ventana oculta: con render por software no depende de la GPU del equipo
+// de caja (en algunos falla con "UnknownVizError"). La interfaz no necesita aceleración.
+app.disableHardwareAcceleration();
+
 let mainWindow: BrowserWindow | undefined;
 let services: Promise<Services> | undefined;
 let apiUrl: string | undefined;

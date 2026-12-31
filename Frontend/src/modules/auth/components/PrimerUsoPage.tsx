@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Car, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Campo, ErrorBanner } from "@/shared/components/ErrorBanner";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -58,9 +58,7 @@ export function PrimerUsoPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand shadow-lg shadow-brand/20">
-            <Car className="size-8 text-white" />
-          </div>
+          <img src="/icon.png" alt="" className="mx-auto mb-4 size-20 rounded-2xl shadow-lg shadow-black/20" />
           <h1 className="text-2xl font-bold text-text-primary">Bienvenido a Parqueadero La Doce con Primera</h1>
           <p className="mt-1.5 text-sm text-text-muted">
             Crea el usuario administrador. Guarda bien la contraseña: solo un administrador puede cambiarla.

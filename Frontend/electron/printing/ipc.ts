@@ -43,7 +43,7 @@ export function registerPrinterIpc(): void {
     seguro(() => servicio.imprimirRecibo(validarRecibo(payload))),
   );
   ipcMain.handle(CANALES.previsualizarRecibo, (_e, payload: unknown) =>
-    seguro(() => ({ lineas: servicio.previsualizarRecibo(validarRecibo(payload)) })),
+    seguro(async () => servicio.previsualizarRecibo(validarRecibo(payload))),
   );
   ipcMain.handle(CANALES.imprimirPrueba, () => seguro(() => servicio.imprimirPrueba()));
   ipcMain.handle(CANALES.listar, () =>

@@ -1,4 +1,4 @@
-import { Car, Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { useLoginPage } from "../hooks/useLoginPage";
@@ -20,9 +20,7 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand shadow-lg shadow-brand/20">
-            <Car className="size-8 text-white" />
-          </div>
+          <img src="/icon.png" alt="" className="mx-auto mb-4 size-20 rounded-2xl shadow-lg shadow-black/20" />
           <h1 className="text-2xl font-bold text-text-primary">
             Parqueadero <span className="text-brand">La Doce con Primera</span>
           </h1>
