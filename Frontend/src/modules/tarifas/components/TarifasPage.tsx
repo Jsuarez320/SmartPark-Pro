@@ -3,14 +3,13 @@ import { EncabezadoPagina } from "@/shared/components/panel/EncabezadoPagina";
 import { Pestanas } from "@/shared/components/Pestanas";
 import { Button } from "@/shared/components/ui/button";
 import { isAdminRole, useAuthStore } from "@/stores/authStore";
-import { HistorialTab } from "./HistorialTab";
 import { ParametrosTab } from "./ParametrosTab";
 import { PreciosTab } from "./PreciosTab";
 
-type Seccion = "precios" | "parametros" | "historial";
+type Seccion = "precios" | "parametros";
 
 /**
- * Tarifas. Todos los usuarios editan los precios; parámetros de cobro e historial
+ * Tarifas. Todos los usuarios editan los precios; parámetros de cobro
  * son del administrador (el backend también lo exige).
  */
 export function TarifasPage() {
@@ -22,8 +21,8 @@ export function TarifasPage() {
   return (
     <div className="space-y-5">
       <EncabezadoPagina
-        titulo="Tarifas"
-        subtitulo="Cobro por horas y precios de mensualidad por vehículo."
+        titulo={seccion === "parametros" ? "Tarifas" : "Configuración de tarifas"}
+        subtitulo={seccion === "parametros" ? "Parámetros de cobro." : undefined}
         accion={
           seccion === "precios" && (
             <Button
@@ -42,19 +41,18 @@ export function TarifasPage() {
       {esAdmin && (
         <Pestanas
           etiquetaAccesible="Secciones de tarifas"
+          sinMarco
           valor={seccion}
           onChange={setSeccion}
           items={[
             { valor: "precios", etiqueta: "Precios" },
             { valor: "parametros", etiqueta: "Parámetros" },
-            { valor: "historial", etiqueta: "Historial" },
           ]}
         />
       )}
 
       {seccion === "precios" && <PreciosTab key={reinicio} />}
       {seccion === "parametros" && <ParametrosTab />}
-      {seccion === "historial" && <HistorialTab />}
     </div>
   );
 }

@@ -19,11 +19,6 @@ export async function guardarTarifa(tipo: TipoVehiculo, tarifa: TarifaInput): Pr
   return data;
 }
 
-export async function obtenerHistorial(tipo: TipoVehiculo): Promise<Tarifa[]> {
-  const { data } = await api.get<Tarifa[]>(`/tarifas/historial/${tipo}`);
-  return data;
-}
-
 export async function obtenerConfiguracion(): Promise<ConfiguracionCobro> {
   const { data } = await api.get<ConfiguracionCobro>("/tarifas/configuracion");
   return data;

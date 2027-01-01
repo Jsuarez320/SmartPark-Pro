@@ -37,6 +37,7 @@ function conEncabezadoDeEjemplo(config: PrinterConfig): PrinterConfig {
     ...config,
     encabezado: {
       nombre: e.nombre.trim() || ejemplo.nombre,
+      titular: e.titular?.trim() || "",
       nit: e.nit.trim() || ejemplo.nit,
       horario: e.horario.trim() || ejemplo.horario,
       direccion: e.direccion.trim() || ejemplo.direccion,

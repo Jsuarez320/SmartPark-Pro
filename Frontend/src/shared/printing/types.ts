@@ -9,6 +9,8 @@ export type ModoImpresion = "usb" | "dump";
 
 export interface EncabezadoParqueadero {
   nombre: string;
+  /** Propietario o razón social, debajo del nombre (opcional). */
+  titular?: string;
   nit: string;
   /** Varias líneas (una por renglón), ej. "LUNES A VIERNES 6 AM A 8 PM". */
   horario: string;

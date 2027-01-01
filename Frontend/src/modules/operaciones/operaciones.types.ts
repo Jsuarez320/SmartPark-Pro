@@ -31,7 +31,7 @@ export interface MensualidadOperacion {
   cliente: string | null;
   jornada: "manana" | "tarde" | "completa";
   fechaFin: string;
-  estado: "vigente" | "por_vencer" | "pendiente_pago" | "vencida";
+  estado: "vigente" | "por_vencer" | "pendiente_pago" | "vencida" | "programada";
   /** Días que faltan para el vencimiento (negativo si ya venció). */
   diasRestantes: number;
 }

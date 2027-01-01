@@ -61,6 +61,9 @@ interface TarifaApi {
   mensualidad1Dia: number;
   mensualidad15Dias: number;
   mensualidad1Mes: number;
+  mensualidadMedia1Dia: number | null;
+  mensualidadMedia15Dias: number | null;
+  mensualidadMedia1Mes: number | null;
 }
 
 /** Precios de mensualidad vigentes (lectura permitida a cualquier usuario autenticado). */
@@ -68,7 +71,14 @@ export async function obtenerPrecios(): Promise<PreciosMensualidad> {
   const { data } = await api.get<TarifaApi[]>("/tarifas/vigentes");
   const precios = {} as PreciosMensualidad;
   for (const t of data) {
-    precios[t.tipo] = { "1_dia": t.mensualidad1Dia, "15_dias": t.mensualidad15Dias, "1_mes": t.mensualidad1Mes };
+    precios[t.tipo] = {
+      completa: { "1_dia": t.mensualidad1Dia, "15_dias": t.mensualidad15Dias, "1_mes": t.mensualidad1Mes },
+      media: {
+        ...(t.mensualidadMedia1Dia != null && { "1_dia": t.mensualidadMedia1Dia }),
+        ...(t.mensualidadMedia15Dias != null && { "15_dias": t.mensualidadMedia15Dias }),
+        ...(t.mensualidadMedia1Mes != null && { "1_mes": t.mensualidadMedia1Mes }),
+      },
+    };
   }
   return precios;
 }

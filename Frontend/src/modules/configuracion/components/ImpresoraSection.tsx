@@ -12,6 +12,9 @@ import type { ModoImpresion, PrinterConfig } from "@/shared/printing/types";
 const CLASE_TEXTAREA =
   "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
+/** El texto de los recibos va siempre en mayúsculas (el servicio también lo fuerza al guardar). */
+const mayus = (t: string): string => t.toLocaleUpperCase("es-CO");
+
 const AUTOMATICO = "__automatico__";
 
 function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
@@ -168,7 +171,15 @@ export function ImpresoraSection() {
               <Input
                 value={borrador.encabezado.nombre}
                 maxLength={48}
-                onChange={(e) => cambiarEncabezado({ nombre: e.target.value })}
+                onChange={(e) => cambiarEncabezado({ nombre: mayus(e.target.value) })}
+                className="h-11"
+              />
+            </Campo>
+            <Campo etiqueta="Titular / propietario (opcional)">
+              <Input
+                value={borrador.encabezado.titular ?? ""}
+                maxLength={48}
+                onChange={(e) => cambiarEncabezado({ titular: mayus(e.target.value) })}
                 className="h-11"
               />
             </Campo>
@@ -176,7 +187,7 @@ export function ImpresoraSection() {
               <Input
                 value={borrador.encabezado.nit}
                 maxLength={48}
-                onChange={(e) => cambiarEncabezado({ nit: e.target.value })}
+                onChange={(e) => cambiarEncabezado({ nit: mayus(e.target.value) })}
                 className="h-11"
               />
             </Campo>
@@ -184,7 +195,7 @@ export function ImpresoraSection() {
               <Input
                 value={borrador.encabezado.direccion}
                 maxLength={96}
-                onChange={(e) => cambiarEncabezado({ direccion: e.target.value })}
+                onChange={(e) => cambiarEncabezado({ direccion: mayus(e.target.value) })}
                 className="h-11"
               />
             </Campo>
@@ -192,7 +203,7 @@ export function ImpresoraSection() {
               <Input
                 value={borrador.encabezado.telefono}
                 maxLength={48}
-                onChange={(e) => cambiarEncabezado({ telefono: e.target.value })}
+                onChange={(e) => cambiarEncabezado({ telefono: mayus(e.target.value) })}
                 className="h-11"
               />
             </Campo>
@@ -205,7 +216,7 @@ export function ImpresoraSection() {
                 maxLength={200}
                 rows={3}
                 placeholder={"LUNES A VIERNES 6 AM A 8 PM\nSÁBADOS 7 AM A 2 PM"}
-                onChange={(e) => cambiarEncabezado({ horario: e.target.value })}
+                onChange={(e) => cambiarEncabezado({ horario: mayus(e.target.value) })}
                 className={CLASE_TEXTAREA}
               />
             </Campo>
@@ -215,7 +226,7 @@ export function ImpresoraSection() {
                 maxLength={300}
                 rows={3}
                 placeholder="Resolución No. ... del ... Prefijo SP del 1 al 50000"
-                onChange={(e) => cambiarEncabezado({ resolucionDian: e.target.value })}
+                onChange={(e) => cambiarEncabezado({ resolucionDian: mayus(e.target.value) })}
                 className={CLASE_TEXTAREA}
               />
             </Campo>
@@ -250,7 +261,7 @@ export function ImpresoraSection() {
               value={borrador.piePagina}
               maxLength={300}
               rows={3}
-              onChange={(e) => cambiar({ piePagina: e.target.value })}
+              onChange={(e) => cambiar({ piePagina: mayus(e.target.value) })}
               className={CLASE_TEXTAREA}
             />
           </Campo>

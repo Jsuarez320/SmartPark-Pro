@@ -18,7 +18,7 @@ def obtener_dashboard(db: Session) -> DashboardOut:
     mensuales = sum(
         1
         for f in membresia_repository.listar_mensualidades(db)
-        if estado_mensualidad(f.membresia.fecha_fin, hoy, umbral) != "vencida"
+        if estado_mensualidad(f.membresia.fecha_fin, hoy, umbral, fecha_inicio=f.membresia.fecha_inicio) not in ("vencida", "programada")
     )
 
     return DashboardOut(

@@ -5,6 +5,7 @@ const ESTILOS: Record<EstadoMensualidad, { texto: string; clase: string }> = {
   por_vencer: { texto: "Por vencer", clase: "bg-amber-50 text-amber-700" },
   pendiente_pago: { texto: "Pendiente de pago", clase: "bg-orange-50 text-orange-700" },
   vencida: { texto: "Vencida", clase: "bg-red-50 text-red-700" },
+  programada: { texto: "Programada", clase: "bg-blue-50 text-blue-700" },
 };
 
 /** `sinGracia`: venció después de haber usado el periodo de gracia de un pago pendiente. */

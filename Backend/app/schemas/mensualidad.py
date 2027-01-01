@@ -11,7 +11,7 @@ from app.schemas.vehiculo import TipoVehiculo, normalizar_placa
 
 PeriodoMensualidad = Literal["1_dia", "15_dias", "1_mes"]
 Jornada = Literal["manana", "tarde", "completa"]
-EstadoMensualidad = Literal["vigente", "por_vencer", "pendiente_pago", "vencida"]
+EstadoMensualidad = Literal["vigente", "por_vencer", "pendiente_pago", "vencida", "programada"]
 
 _CELULAR = re.compile(r"^[0-9+\-\s]{7,20}$")
 
@@ -48,6 +48,8 @@ class MensualidadCrear(CamelModel):
     tarjeta: str | None = Field(default=None, max_length=32)
     periodo: PeriodoMensualidad
     jornada: Jornada = "completa"
+    # Primer día de la mensualidad. Sin él, empieza hoy. No puede ser anterior a hoy.
+    fecha_inicio: date | None = None
     medio_pago: MedioPago
     referencia: str | None = Field(default=None, max_length=100)
 

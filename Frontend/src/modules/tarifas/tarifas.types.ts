@@ -10,6 +10,10 @@ export interface Tarifa {
   mensualidad1Dia: number;
   mensualidad15Dias: number;
   mensualidad1Mes: number;
+  /** Media jornada (mañana o tarde). null = sin definir: se cobra como jornada completa. */
+  mensualidadMedia1Dia: number | null;
+  mensualidadMedia15Dias: number | null;
+  mensualidadMedia1Mes: number | null;
   vigenteDesde: string;
   vigenteHasta: string | null;
 }

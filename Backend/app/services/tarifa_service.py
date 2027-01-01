@@ -50,7 +50,14 @@ _CAMPOS_PRECIO = (
     "mensualidad_1_dia",
     "mensualidad_15_dias",
     "mensualidad_1_mes",
+    "mensualidad_media_1_dia",
+    "mensualidad_media_15_dias",
+    "mensualidad_media_1_mes",
 )
+
+
+def _entero_o_none(valor) -> int | None:
+    return None if valor is None else int(valor)
 
 
 def _hora(texto: str) -> time:
@@ -67,6 +74,9 @@ def _tarifa_out(v: TarifaVersion, tipo: str) -> TarifaOut:
         mensualidad_1_dia=int(v.mensualidad_1_dia),
         mensualidad_15_dias=int(v.mensualidad_15_dias),
         mensualidad_1_mes=int(v.mensualidad_1_mes),
+        mensualidad_media_1_dia=_entero_o_none(v.mensualidad_media_1_dia),
+        mensualidad_media_15_dias=_entero_o_none(v.mensualidad_media_15_dias),
+        mensualidad_media_1_mes=_entero_o_none(v.mensualidad_media_1_mes),
         vigente_desde=v.vigente_desde,
         vigente_hasta=v.vigente_hasta,
     )
@@ -118,7 +128,7 @@ def actualizar_tarifa(db: Session, tipo: str, data: TarifaIn, usuario_id: uuid.U
         actual = repo.version_vigente(db, t.id, bloquear=True)
 
         if actual is not None:
-            iguales = all(Decimal(nuevos[c]) == getattr(actual, c) for c in _CAMPOS_PRECIO)
+            iguales = all(_entero_o_none(nuevos[c]) == _entero_o_none(getattr(actual, c)) for c in _CAMPOS_PRECIO)
             if iguales:
                 return _tarifa_out(actual, t.nombre.lower())
             repo.cerrar_version(db, actual)

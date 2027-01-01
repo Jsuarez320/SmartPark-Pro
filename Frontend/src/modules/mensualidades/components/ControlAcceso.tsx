@@ -115,6 +115,9 @@ export function ControlAcceso({ items }: { items: Mensualidad[] }) {
               {mensualidad.estado === "vencida" && (
                 <p className="font-semibold text-destructive">Mensualidad vencida: se cobrará por horas.</p>
               )}
+              {mensualidad.estado === "programada" && (
+                <p className="font-semibold text-blue-700">Todavía no está activa: por ahora se cobra por horas.</p>
+              )}
               {mensualidad.estado === "pendiente_pago" && (
                 <p className="font-semibold text-orange-700">Tiene un pago pendiente: recuérdale que debe renovar.</p>
               )}
