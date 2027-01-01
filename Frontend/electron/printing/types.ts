@@ -179,6 +179,12 @@ export interface EncabezadoParqueadero {
   resolucionDian: string;
 }
 
+/** Cuenta de empleado cuyo nombre sale como cajero en los recibos. */
+export interface CajeroRecibo {
+  usuarioId: string;
+  nombre: string;
+}
+
 export interface PrinterConfig {
   modo: ModoImpresion;
   /** Nombre de la impresora instalada en Windows (cola de impresión), ej. "STAR-TP80NC-M". */
@@ -188,6 +194,8 @@ export interface PrinterConfig {
   abrirCajon: boolean;
   encabezado: EncabezadoParqueadero;
   piePagina: string;
+  /** Si está, este nombre reemplaza al cajero guardado en el recibo. null/ausente = quien hizo la operación. */
+  cajero?: CajeroRecibo | null;
 }
 
 /**

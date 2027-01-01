@@ -18,6 +18,11 @@ export interface EncabezadoParqueadero {
   resolucionDian: string;
 }
 
+export interface CajeroRecibo {
+  usuarioId: string;
+  nombre: string;
+}
+
 export interface PrinterConfig {
   modo: ModoImpresion;
   /** Nombre de la impresora instalada en Windows. */
@@ -26,6 +31,8 @@ export interface PrinterConfig {
   abrirCajon: boolean;
   encabezado: EncabezadoParqueadero;
   piePagina: string;
+  /** Cajero que sale en los recibos; null = quien hizo la operación. */
+  cajero?: CajeroRecibo | null;
 }
 
 export type ResultadoImpresion = { ok: true } | { ok: false; error: string };

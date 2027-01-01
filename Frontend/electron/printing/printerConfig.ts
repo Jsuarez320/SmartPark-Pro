@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { crearConstructor } from "./ticketBuilder.js";
-import type { PrinterConfig } from "./types.js";
+import { limpiar } from "./formato.js";
+import type { CajeroRecibo, PrinterConfig } from "./types.js";
 
 const NOMBRE_ARCHIVO = "printer-config.json";
 export const NOMBRE_PARQUEADERO = "PARQUEADERO LA DOCE CON PRIMERA";
@@ -23,6 +24,7 @@ export const CONFIG_POR_DEFECTO: PrinterConfig = {
     resolucionDian: "",
   },
   piePagina: "NO SE RESPONDE POR CASCOS U OBJETOS DEJADOS EN EL VEHÍCULO",
+  cajero: null,
 };
 
 function esObjeto(v: unknown): v is Record<string, unknown> {
@@ -36,13 +38,22 @@ function texto(v: unknown, campo: string, max: number, obligatorio = false): str
   return v;
 }
 
+function validarCajero(raw: unknown): CajeroRecibo | null {
+  if (raw === undefined || raw === null) return null;
+  if (!esObjeto(raw)) throw new Error('"cajero" debe ser un objeto o nulo.');
+  return {
+    usuarioId: texto(raw.usuarioId, "cajero.usuarioId", 64, true),
+    nombre: limpiar(texto(raw.nombre, "cajero.nombre", 100, true)),
+  };
+}
+
 /**
  * Valida una config completa (estricto: lanza Error con mensaje en español).
  * Se usa tanto al leer del disco como al recibir `printer:set-config`.
  */
 export function validarConfig(raw: unknown): PrinterConfig {
   if (!esObjeto(raw)) throw new Error("La configuración debe ser un objeto.");
-  const { modo, impresora, characterSet, abrirCajon, encabezado, piePagina } = raw;
+  const { modo, impresora, characterSet, abrirCajon, encabezado, piePagina, cajero } = raw;
 
   if (modo !== "usb" && modo !== "dump") throw new Error('"modo" debe ser "usb" o "dump".');
   if (typeof impresora !== "string" || impresora.length > 128 || /[\x00-\x1F\x7F]/.test(impresora)) {
@@ -74,6 +85,7 @@ export function validarConfig(raw: unknown): PrinterConfig {
       resolucionDian: texto(encabezado.resolucionDian, "encabezado.resolucionDian", 300),
     },
     piePagina: texto(piePagina, "piePagina", 300),
+    cajero: validarCajero(cajero),
   };
 }
 

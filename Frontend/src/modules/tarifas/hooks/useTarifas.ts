@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as servicio from "../services/tarifas.service";
-import type { ConfiguracionCobro, Festivo, SimulacionRequest, TarifaInput, TipoVehiculo } from "../tarifas.types";
+import type { ConfiguracionCobro, Festivo, TarifaInput, TipoVehiculo } from "../tarifas.types";
 
 // Claves de caché con prefijo "tarifas". Los demás módulos leen lo que necesitan por su cuenta
 // (nunca importan este módulo): se comunican solo a través de la API y de estas claves de texto.
@@ -65,8 +65,4 @@ export function usePrecargarFestivos() {
     mutationFn: (anio: number) => servicio.precargarFestivos(anio),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["tarifas", "festivos"] }),
   });
-}
-
-export function useSimularCobro() {
-  return useMutation({ mutationFn: (datos: SimulacionRequest) => servicio.simularCobro(datos) });
 }

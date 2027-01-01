@@ -35,7 +35,11 @@ const CSS = `
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: #fff; overflow: hidden; }
   body { width: ${ANCHO_PUNTOS}px; padding: 14px 16px 10px; color: #000;
-    font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 22px; line-height: 1.25; }
+    font-family: Arial, Helvetica, sans-serif; font-size: 22px; line-height: 1.25; }
+  /* Tipografías: Arial para nombre, títulos, datos y totales; OCR-B / Courier New para descripciones, precios y texto legal. */
+  .mono, .fila span.mono, .legal { font-family: "OCR B", "OCR-B", "Courier New", Courier, monospace; }
+  .mono { font-size: 21px; font-weight: 700; }
+  .legal { font-size: 19px; line-height: 1.2; }
   .c { text-align: center; }
   .logo { display: block; margin: 0 auto 8px; width: 130px; height: 130px; object-fit: contain; filter: grayscale(1) invert(1); }
   .negocio { font-size: 32px; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
@@ -56,11 +60,13 @@ const CSS = `
   .firma { margin: 46px 24px 0; border-top: 2px solid #000; text-align: center; padding-top: 2px; font-size: 20px; }
 `;
 
+/** Los importes ($) van en la fuente de precios; los totales (fuerte) siguen en Arial Bold. */
+const esPrecio = (valor: string): boolean => /^[-+]?\$/.test(valor);
 const fila = (etiqueta: string, valor: string, fuerte = false): string =>
-  `<div class="fila${fuerte ? " fuerte" : ""}"><b>${esc(etiqueta)}</b><span>${esc(valor)}</span></div>`;
-/** Línea de detalle: etiqueta normal a la izquierda y valor a la derecha. */
+  `<div class="fila${fuerte ? " fuerte" : ""}"><b>${esc(etiqueta)}</b><span${!fuerte && esPrecio(valor) ? ' class="mono"' : ""}>${esc(valor)}</span></div>`;
+/** Línea de detalle (descripción + importe): ambas en la fuente de productos y precios. */
 const detalle = (izq: string, der: string, fuerte = false): string =>
-  `<div class="fila${fuerte ? " fuerte" : ""}"><span style="text-align:left">${esc(izq)}</span><span>${esc(der)}</span></div>`;
+  `<div class="fila${fuerte ? " fuerte" : ""}"><span class="mono" style="text-align:left">${esc(izq)}</span><span class="mono">${esc(der)}</span></div>`;
 const sep = (solida = false): string => `<hr${solida ? ' class="solida"' : ""}>`;
 const seccion = (t: string): string => `<div class="seccion">${esc(t)}</div>`;
 const nota = (t: string): string => `<div class="nota">${esc(limpiar(t))}</div>`;
@@ -90,7 +96,7 @@ function cabecera(r: ReciboGuardado, config: PrinterConfig, titulo: string, conR
 
 function pie(r: ReciboGuardado, config: PrinterConfig): string {
   return [
-    limpiar(config.piePagina) ? `<div class="nota">${lineas(config.piePagina)}</div>` : "",
+    limpiar(config.piePagina) ? `<div class="nota legal">${lineas(config.piePagina)}</div>` : "",
     r.reimpresiones > 0 ? `<div class="copia c">*** COPIA ${r.reimpresiones} ***</div>` : "",
   ].join("");
 }
@@ -115,11 +121,14 @@ function medioDePago(medio: string | null, referencia: string | null): string {
 
 // ------------------------------------------------------------------ plantillas
 
+/** Cajero que sale en el recibo: el elegido en Configuración o, si no hay, quien hizo la operación. */
+const cajeroDe = (config: PrinterConfig, operador: string): string => config.cajero?.nombre || operador;
+
 function ingreso(r: ReciboGuardado & { tipo: "ingreso" }, config: PrinterConfig, logo?: string): string {
   const c = r.contenido;
   const p: string[] = [cabecera(r, config, "RECIBO DE ENTRADA", false, logo), sep(), bloqueVehiculo(c.tipoVehiculo, c.placa), sep()];
   // El número del recibo es el tiquete: lo que el cliente presenta para retirar el vehículo.
-  p.push(fila("Tiquete No", numeroRecibo(r.numero), true), fila("Cajero", c.operador), bloqueTiempos(c.horaEntrada, null, null));
+  p.push(fila("Tiquete No", numeroRecibo(r.numero), true), fila("Cajero", cajeroDe(config, c.operador)), bloqueTiempos(c.horaEntrada, null, null));
 
   if (c.mensualidad) {
     p.push(sep(), seccion("MENSUALIDAD"));
@@ -138,8 +147,8 @@ function ingreso(r: ReciboGuardado & { tipo: "ingreso" }, config: PrinterConfig,
   }
 
   p.push(sep());
-  if (c.aviso && limpiar(c.aviso)) p.push(nota(c.aviso), sep());
-  if (!c.esMensualidad) p.push(nota("Conserve este recibo: lo necesita para retirar su vehículo."));
+  if (c.aviso && limpiar(c.aviso)) p.push(`<div class="nota legal">${esc(limpiar(c.aviso))}</div>`, sep());
+  if (!c.esMensualidad) p.push(`<div class="nota legal">Conserve este recibo: lo necesita para retirar su vehículo.</div>`);
   p.push(pie(r, config));
   return p.join("");
 }
@@ -148,7 +157,7 @@ function pago(r: ReciboGuardado & { tipo: "pago" }, config: PrinterConfig, logo?
   const c = r.contenido;
   const p: string[] = [cabecera(r, config, "RECIBO DE PAGO", true, logo), sep(), bloqueVehiculo(c.tipoVehiculo, c.placa), sep()];
   if (c.tiquete != null) p.push(fila("Tiquete No", numeroRecibo(c.tiquete)));
-  p.push(fila("Cajero", c.operador), bloqueTiempos(c.horaEntrada, c.horaSalida, c.minutosTotales), sep());
+  p.push(fila("Cajero", cajeroDe(config, c.operador)), bloqueTiempos(c.horaEntrada, c.horaSalida, c.minutosTotales), sep());
 
   if (c.esMensualidad) {
     p.push(seccion("MENSUALIDAD VIGENTE"), nota("Salida sin cobro"));
@@ -193,7 +202,7 @@ function mensualidad(r: ReciboGuardado & { tipo: "mensualidad" }, config: Printe
     fila("Jornada", NOMBRE_JORNADA[c.jornada] ?? c.jornada),
     fila("Desde", formatearDia(c.fechaInicio)),
     fila("Hasta", formatearDia(c.fechaFin)),
-    fila("Cajero", c.operador),
+    fila("Cajero", cajeroDe(config, c.operador)),
     medioDePago(c.medioPago, c.referencia),
     sep(),
     total(c.valor),

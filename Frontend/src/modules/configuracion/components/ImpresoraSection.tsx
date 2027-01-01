@@ -6,10 +6,13 @@ import { Input } from "@/shared/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { usePrinter } from "@/shared/printing/usePrinter";
 import { CHARACTER_SETS_SUGERIDOS } from "@/shared/printing/types";
+import { useEmpleados } from "../hooks/useEmpleados";
 import type { ModoImpresion, PrinterConfig } from "@/shared/printing/types";
 
 const CLASE_TEXTAREA =
   "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+
+const AUTOMATICO = "__automatico__";
 
 function Campo({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
@@ -33,6 +36,7 @@ export function ImpresoraSection() {
     guardarConfig,
     imprimirPrueba,
   } = usePrinter();
+  const empleados = useEmpleados();
   const [borrador, setBorrador] = useState<PrinterConfig | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -49,6 +53,15 @@ export function ImpresoraSection() {
     borrador?.impresora && !impresoras.includes(borrador.impresora)
       ? [borrador.impresora, ...impresoras]
       : impresoras;
+
+  // Si el cajero guardado ya no es un empleado activo, se muestra igual para poder cambiarlo.
+  const cajero = borrador?.cajero ?? null;
+  const listaEmpleados = (empleados.data ?? []).map((e) => ({ id: e.id, nombre: `${e.nombre} ${e.apellido}`.trim() }));
+  if (cajero && !listaEmpleados.some((e) => e.id === cajero.usuarioId)) {
+    listaEmpleados.unshift({ id: cajero.usuarioId, nombre: cajero.nombre });
+  }
+  const elegirCajero = (id: string) =>
+    cambiar({ cajero: id === AUTOMATICO ? null : { usuarioId: id, nombre: listaEmpleados.find((e) => e.id === id)!.nombre } });
 
   const modificado = borrador !== null && config !== null && JSON.stringify(borrador) !== JSON.stringify(config);
 
@@ -208,6 +221,29 @@ export function ImpresoraSection() {
             </Campo>
           </div>
           <p className="-mt-3 text-xs text-text-muted">Los campos del encabezado que dejes vacíos no se imprimen.</p>
+
+          <Campo etiqueta="Cajero que aparece en el recibo">
+            <Select value={cajero?.usuarioId ?? AUTOMATICO} onValueChange={elegirCajero}>
+              <SelectTrigger className="h-11 md:max-w-md">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={AUTOMATICO}>Quien realiza la operación (automático)</SelectItem>
+                {listaEmpleados.map((e) => (
+                  <SelectItem key={e.id} value={e.id}>
+                    {e.nombre}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-text-muted">
+              {empleados.isError
+                ? "No se pudo cargar la lista de empleados."
+                : listaEmpleados.length === 0 && !empleados.isLoading
+                  ? "Aún no hay cuentas de empleado creadas."
+                  : "Este nombre reemplaza al cajero en todos los recibos que se impriman o reimpriman."}
+            </p>
+          </Campo>
 
           <Campo etiqueta="Mensaje de pie (se centra y salta de línea por palabras)">
             <textarea

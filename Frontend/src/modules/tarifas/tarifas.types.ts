@@ -38,22 +38,3 @@ export interface PrecargaFestivos {
   agregados: number;
   existentes: number;
 }
-
-export interface SimulacionRequest {
-  tipo: TipoVehiculo;
-  /** ISO 8601 con zona horaria. */
-  entrada: string;
-  /** Si se omite, el servidor usa su hora actual. */
-  salida?: string;
-}
-
-export interface Simulacion {
-  tarifaId: number;
-  minutosTotales: number;
-  minutosCobrados: number;
-  horasCobradas: number;
-  bloquesCobrados: number;
-  valorHora: number;
-  valorBloque: number;
-  total: number;
-}

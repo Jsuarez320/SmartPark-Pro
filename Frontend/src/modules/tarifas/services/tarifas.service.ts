@@ -3,8 +3,6 @@ import type {
   ConfiguracionCobro,
   Festivo,
   PrecargaFestivos,
-  Simulacion,
-  SimulacionRequest,
   Tarifa,
   TarifaInput,
   TipoVehiculo,
@@ -53,10 +51,5 @@ export async function eliminarFestivo(fecha: string): Promise<void> {
 
 export async function precargarFestivos(anio: number): Promise<PrecargaFestivos> {
   const { data } = await api.post<PrecargaFestivos>(`/tarifas/festivos/precargar/${anio}`);
-  return data;
-}
-
-export async function simularCobro(datos: SimulacionRequest): Promise<Simulacion> {
-  const { data } = await api.post<Simulacion>("/tarifas/simular", datos);
   return data;
 }
