@@ -23,13 +23,23 @@ protocol.registerSchemesAsPrivileged([
   { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }
 ]);
 
+// El tiquete se dibuja en una ventana oculta: con render por software no depende de la GPU del equipo
+// de caja (en algunos falla con "UnknownVizError"). La interfaz no necesita aceleración.
+app.disableHardwareAcceleration();
+
 let mainWindow: BrowserWindow | undefined;
 let services: Promise<Services> | undefined;
 let apiUrl: string | undefined;
 let quitting = false;
 
+/** Icono de la ventana: en desarrollo está en build/, empaquetado en resources/. */
+const APP_ICON = app.isPackaged
+  ? path.join(process.resourcesPath, "icon.ico")
+  : path.join(__dirname, "../build/icon.ico");
+
 function createWindow() {
   const window = new BrowserWindow({
+    icon: APP_ICON,
     width: 1280,
     height: 800,
     minWidth: 1024,
@@ -107,7 +117,7 @@ async function onBackendExit() {
 async function launch() {
   if (useDevServer) return createWindow();
 
-  const splash = createSplash();
+  const splash = createSplash(APP_ICON);
   for (;;) {
     try {
       services = startServices(runtimePaths(), {

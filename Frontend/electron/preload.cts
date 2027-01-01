@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("smartpark", {
   apiUrl,
   printer: {
     imprimirRecibo: (recibo: ReciboGuardado) => ipcRenderer.invoke("printer:imprimir-recibo", recibo),
+    previsualizarRecibo: (recibo: ReciboGuardado) => ipcRenderer.invoke("printer:previsualizar-recibo", recibo),
     imprimirPrueba: () => ipcRenderer.invoke("printer:imprimir-prueba"),
     listarImpresoras: () => ipcRenderer.invoke("printer:listar"),
     getConfig: () => ipcRenderer.invoke("printer:get-config"),

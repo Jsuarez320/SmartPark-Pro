@@ -7,6 +7,7 @@ import { validarRecibo } from "./validarRecibo.js";
 /** Nombres de canal. El preload (.cts, sin imports locales) repite estos literales. */
 export const CANALES = {
   imprimirRecibo: "printer:imprimir-recibo",
+  previsualizarRecibo: "printer:previsualizar-recibo",
   imprimirPrueba: "printer:imprimir-prueba",
   getConfig: "printer:get-config",
   setConfig: "printer:set-config",
@@ -40,6 +41,9 @@ export function registerPrinterIpc(): void {
   // Se imprime el recibo GUARDADO por el backend (ingreso, pago, mensualidad o cierre de caja).
   ipcMain.handle(CANALES.imprimirRecibo, (_e, payload: unknown) =>
     seguro(() => servicio.imprimirRecibo(validarRecibo(payload))),
+  );
+  ipcMain.handle(CANALES.previsualizarRecibo, (_e, payload: unknown) =>
+    seguro(async () => servicio.previsualizarRecibo(validarRecibo(payload))),
   );
   ipcMain.handle(CANALES.imprimirPrueba, () => seguro(() => servicio.imprimirPrueba()));
   ipcMain.handle(CANALES.listar, () =>

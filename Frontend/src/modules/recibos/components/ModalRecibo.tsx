@@ -5,7 +5,7 @@ import { Modal } from "@/shared/components/Modal";
 import { formatFechaHoraCompleta, getApiError } from "@/shared/utils/formatters";
 import { useAuthStore } from "@/stores/authStore";
 import { useRecibo, useReimpresiones } from "../hooks/useRecibos";
-import { VistaRecibo } from "./VistaRecibo";
+import { VistaTicket } from "./VistaTicket";
 
 interface ModalReciboProps {
   id: string | null;
@@ -30,7 +30,7 @@ export function ModalRecibo({ id, onClose, onReimprimir, reimprimiendo }: ModalR
       <ErrorBanner mensaje={error ? getApiError(error, "No se pudo cargar el recibo") : null} />
       {data && (
         <div className="space-y-4">
-          <VistaRecibo recibo={data} />
+          <VistaTicket recibo={data} />
 
           {esAdmin && (historial.data ?? []).length > 0 && (
             <div className="rounded-lg border border-border p-3 text-sm">

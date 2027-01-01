@@ -18,6 +18,11 @@ export interface EncabezadoParqueadero {
   resolucionDian: string;
 }
 
+export interface CajeroRecibo {
+  usuarioId: string;
+  nombre: string;
+}
+
 export interface PrinterConfig {
   modo: ModoImpresion;
   /** Nombre de la impresora instalada en Windows. */
@@ -26,9 +31,13 @@ export interface PrinterConfig {
   abrirCajon: boolean;
   encabezado: EncabezadoParqueadero;
   piePagina: string;
+  /** Cajero que sale en los recibos; null = quien hizo la operación. */
+  cajero?: CajeroRecibo | null;
 }
 
 export type ResultadoImpresion = { ok: true } | { ok: false; error: string };
+/** Imagen del ticket (PNG en data URL) con los mismos puntos que se imprimen; ancho y alto en puntos. */
+export type ResultadoPrevisualizacion = { ok: true; imagen: string; ancho: number; alto: number } | { ok: false; error: string };
 export type ResultadoImpresoras = { ok: true; impresoras: string[] } | { ok: false; error: string };
 export type ResultadoConfig = { ok: true; config: PrinterConfig } | { ok: false; error: string };
 

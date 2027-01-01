@@ -36,3 +36,13 @@ def _guardar(db: Session, datos: AdministradorInicial, *, es_admin: bool) -> Usu
         db.add(usuario)
         db.commit()
     return usuario
+
+
+def crear_empleado(db: Session, datos: AdministradorInicial) -> Usuario:
+    """Alta de una cuenta de empleado (la hace un administrador)."""
+    repo.bloquear_usuarios(db)
+    return _guardar(db, datos, es_admin=False)
+
+
+def listar_empleados(db: Session) -> list[Usuario]:
+    return repo.listar_empleados(db)

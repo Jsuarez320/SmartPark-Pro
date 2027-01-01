@@ -6,7 +6,6 @@ import {
   ChartColumn,
   Clock,
   CreditCard,
-  LayoutGrid,
   LogOut,
   Moon,
   Receipt,
@@ -95,9 +94,7 @@ function Panel() {
     <div className="min-h-screen bg-background text-text-primary">
       <aside className="fixed inset-y-0 left-0 z-40 flex w-16 flex-col bg-[#1c1e27] lg:w-64">
         <div className="flex items-center justify-center gap-3 px-3 py-5 lg:justify-start lg:px-5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
-            <LayoutGrid className="size-5" />
-          </div>
+          <img src="/icon.png" alt="" className="size-9 shrink-0 rounded-lg" />
           <div className="hidden lg:block">
             <p className="text-sm font-bold text-white">{NOMBRE_PARQUEADERO}</p>
             <p className="text-xs text-slate-400">Panel de gestión</p>

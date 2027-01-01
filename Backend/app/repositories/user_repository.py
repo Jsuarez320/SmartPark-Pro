@@ -20,3 +20,13 @@ def hay_usuarios(db: Session) -> bool:
 def existe_username(db: Session, username: str) -> bool:
     consulta = select(Usuario.id).where(func.lower(Usuario.username) == username.lower()).limit(1)
     return db.scalar(consulta) is not None
+
+
+def listar_empleados(db: Session) -> list[Usuario]:
+    """Cuentas activas con rol de empleado (no administradores), por nombre."""
+    consulta = (
+        select(Usuario)
+        .where(Usuario.es_admin.is_(False), Usuario.activo.is_(True))
+        .order_by(Usuario.nombre, Usuario.apellido)
+    )
+    return list(db.scalars(consulta))
