@@ -10,6 +10,7 @@ const ESTADO_MENSUALIDAD: Record<MensualidadOperacion["estado"], { texto: string
   por_vencer: { texto: "Próxima a vencer", clase: "bg-amber-100 text-amber-700" },
   pendiente_pago: { texto: "Pendiente de pago", clase: "bg-orange-100 text-orange-700" },
   vencida: { texto: "Vencida", clase: "bg-red-100 text-red-700" },
+  programada: { texto: "Programada", clase: "bg-blue-100 text-blue-700" },
 };
 
 function textoDias(dias: number): string {

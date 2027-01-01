@@ -60,11 +60,15 @@ def _a_out(f: FilaMensualidad, hoy: date, umbral: int) -> MensualidadOut:
         fecha_inicio=m.fecha_inicio,
         fecha_fin=m.fecha_fin,
         dias_restantes=(m.fecha_fin - hoy).days,
-        estado=estado_mensualidad(m.fecha_fin, hoy, umbral, m.pendiente_pago),
+        estado=estado_mensualidad(m.fecha_fin, hoy, umbral, m.pendiente_pago, m.fecha_inicio),
         valor_pagado=entero(m.valor_pagado),
         pendiente_pago=m.pendiente_pago,
         gracia_dias=m.gracia_dias,
     )
+
+
+# Hasta cuántos días por adelantado se puede programar el inicio de una mensualidad.
+MAX_DIAS_PROGRAMADA = 365
 
 
 def _contexto(db: Session) -> tuple[date, int]:
@@ -94,7 +98,7 @@ def resumen(db: Session) -> ResumenMensualidades:
     """Contadores para la alerta de vencimientos."""
     hoy, umbral = _contexto(db)
     estados = [
-        estado_mensualidad(f.membresia.fecha_fin, hoy, umbral, f.membresia.pendiente_pago)
+        estado_mensualidad(f.membresia.fecha_fin, hoy, umbral, f.membresia.pendiente_pago, f.membresia.fecha_inicio)
         for f in repo.listar_mensualidades(db)
     ]
     return ResumenMensualidades(
@@ -223,6 +227,11 @@ def crear(db: Session, data: MensualidadCrear, usuario: Usuario) -> MensualidadR
         ahora = op_repo.ahora_del_servidor(db)
         hoy, umbral = _contexto(db)
         caja_service.exigir_turno_abierto(db)  # el primer periodo se cobra: falla antes de escribir
+        inicio = data.fecha_inicio or hoy
+        if inicio < hoy:
+            raise NegocioError(422, "La fecha de inicio no puede ser anterior a hoy")
+        if inicio > hoy + timedelta(days=MAX_DIAS_PROGRAMADA):
+            raise NegocioError(422, f"La fecha de inicio no puede pasar de {MAX_DIAS_PROGRAMADA} días desde hoy")
 
         vehiculo = op_repo.obtener_vehiculo_por_placa(db, data.placa, bloquear=True)
         if vehiculo is not None:
@@ -246,7 +255,7 @@ def crear(db: Session, data: MensualidadCrear, usuario: Usuario) -> MensualidadR
         _, recibo = _cobrar_periodo(
             db, usuario=usuario, vehiculo=vehiculo, cliente=cliente, tipo_vehiculo=data.tipo_vehiculo,
             placa_alterna=data.placa_alterna, tarjeta=data.tarjeta, periodo=data.periodo, jornada=data.jornada,
-            inicio=hoy, ahora=ahora, medio_pago=data.medio_pago, referencia=data.referencia, es_renovacion=False,
+            inicio=inicio, ahora=ahora, medio_pago=data.medio_pago, referencia=data.referencia, es_renovacion=False,
         )
         respuesta = _respuesta(db, vehiculo.id, recibo, f"Mensualidad registrada: {data.placa}", hoy, umbral)
         db.commit()

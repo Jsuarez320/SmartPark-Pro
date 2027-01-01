@@ -101,6 +101,7 @@ export function MensualidadesPage() {
           <option value="por_vencer">Por vencer</option>
           <option value="pendiente_pago">Pendientes de pago</option>
           <option value="vencida">Vencidas</option>
+          <option value="programada">Programadas</option>
         </select>
       </div>
 

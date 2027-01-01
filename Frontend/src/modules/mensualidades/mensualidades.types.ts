@@ -2,7 +2,7 @@ import type { Jornada, MedioPago, PeriodoMensualidad, ReciboApi, TipoVehiculo } 
 
 export type { Jornada, MedioPago, PeriodoMensualidad, TipoVehiculo };
 
-export type EstadoMensualidad = "vigente" | "por_vencer" | "pendiente_pago" | "vencida";
+export type EstadoMensualidad = "vigente" | "por_vencer" | "pendiente_pago" | "vencida" | "programada";
 
 /** Mensualidad con su periodo actual y su estado. Pesos COP, fechas "YYYY-MM-DD". */
 export interface Mensualidad {
@@ -59,6 +59,8 @@ export interface CrearMensualidadDatos {
   tarjeta?: string;
   periodo: PeriodoMensualidad;
   jornada: Jornada;
+  /** Primer día (AAAA-MM-DD). Sin él empieza hoy; no puede ser anterior a hoy. */
+  fechaInicio?: string;
   medioPago: MedioPago;
   referencia?: string;
 }

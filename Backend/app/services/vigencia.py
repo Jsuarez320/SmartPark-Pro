@@ -15,7 +15,7 @@ from app.services.cobro_service import TZ_COLOMBIA
 Jornada = Literal["manana", "tarde", "completa"]
 Vigencia = Literal["vigente", "vencida", "futura"]
 Periodo = Literal["1_dia", "15_dias", "1_mes"]
-EstadoMensualidad = Literal["vigente", "por_vencer", "pendiente_pago", "vencida"]
+EstadoMensualidad = Literal["vigente", "por_vencer", "pendiente_pago", "vencida", "programada"]
 
 _CAMPO_PRECIO = {"1_dia": "mensualidad_1_dia", "15_dias": "mensualidad_15_dias", "1_mes": "mensualidad_1_mes"}
 
@@ -85,10 +85,13 @@ def inicio_renovacion(ultimo_fin: date | None, hoy: date) -> date:
 
 
 def estado_mensualidad(
-    fecha_fin: date, hoy: date, umbral_dias: int = 3, pendiente_pago: bool = False
+    fecha_fin: date, hoy: date, umbral_dias: int = 3, pendiente_pago: bool = False, fecha_inicio: date | None = None
 ) -> EstadoMensualidad:
     """vencida si ya pasó (también acabó la gracia de un pago pendiente); pendiente_pago si está en gracia sin
-    pagar; por_vencer si faltan `umbral_dias` o menos (el último día cuenta); si no, vigente."""
+    pagar; por_vencer si faltan `umbral_dias` o menos (el último día cuenta); si no, vigente.
+    programada: pagada por adelantado, aún no empieza (`fecha_inicio` en el futuro)."""
+    if fecha_inicio is not None and hoy < fecha_inicio:
+        return "programada"
     if hoy > fecha_fin:
         return "vencida"
     if pendiente_pago:

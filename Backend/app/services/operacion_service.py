@@ -87,7 +87,7 @@ def _info_mensualidad(db: Session, placa: str, ahora: datetime) -> MensualidadIn
         cliente=mem_repo.nombre_cliente(db, ultima),
         jornada=ultima.jornada,  # type: ignore[arg-type]
         fecha_fin=ultima.fecha_fin,
-        estado=estado_mensualidad(ultima.fecha_fin, hoy, umbral, ultima.pendiente_pago),
+        estado=estado_mensualidad(ultima.fecha_fin, hoy, umbral, ultima.pendiente_pago, ultima.fecha_inicio),
         dias_restantes=(ultima.fecha_fin - hoy).days,
     )
 
@@ -103,6 +103,8 @@ def _evaluar_mensualidad(db: Session, placa: str, ahora: datetime) -> tuple[Memb
         ultima = mem_repo.buscar_ultima_por_placa(db, placa)
         if ultima is not None and estado_vigencia(ultima.fecha_inicio, ultima.fecha_fin, hoy) == "vencida":
             return None, f"La mensualidad venció el {ultima.fecha_fin.isoformat()}: se cobra por horas. Recuerda renovarla."
+        if ultima is not None and estado_vigencia(ultima.fecha_inicio, ultima.fecha_fin, hoy) == "futura":
+            return None, f"La mensualidad empieza el {ultima.fecha_inicio.isoformat()}: por ahora se cobra por horas."
         return None, None
 
     if not dentro_de_jornada(vigente.jornada, ahora, tarifa_service.horario_jornadas(db)):

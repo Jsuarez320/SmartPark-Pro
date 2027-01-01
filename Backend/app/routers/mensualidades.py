@@ -32,7 +32,7 @@ DB = Annotated[Session, Depends(get_db)]
 def listar(
     _: Usuarios,
     db: DB,
-    estado: EstadoMensualidad | None = Query(default=None, description="Filtra: vigente, por_vencer o vencida"),
+    estado: EstadoMensualidad | None = Query(default=None, description="Filtra: vigente, por_vencer, pendiente_pago, vencida o programada"),
     q: str | None = Query(default=None, max_length=50, description="Busca por placa, tarjeta, nombre o celular"),
 ):
     """Mensualidades con su estado, las más próximas a vencer (o ya vencidas) primero."""

@@ -43,6 +43,7 @@ const CSS = `
   .c { text-align: center; }
   .logo { display: block; margin: 0 auto 8px; width: 130px; height: 130px; object-fit: contain; filter: grayscale(1) invert(1); }
   .negocio { font-size: 32px; font-weight: 800; line-height: 1.1; text-transform: uppercase; }
+  .titular { font-size: 24px; font-weight: 800; text-transform: uppercase; }
   .sub { font-size: 20px; }
   .titulo { font-size: 24px; font-weight: 800; margin-top: 4px; }
   .copia { font-weight: 800; font-size: 24px; margin: 6px 0 2px; }
@@ -77,6 +78,7 @@ function encabezado(config: PrinterConfig, conResolucion: boolean, logo?: string
   const partes: string[] = [];
   if (logo) partes.push(`<img class="logo" src="${logo}" alt="">`);
   if (limpiar(e.nombre)) partes.push(`<div class="negocio">${esc(limpiar(e.nombre))}</div>`);
+  if (e.titular && limpiar(e.titular)) partes.push(`<div class="titular">${esc(limpiar(e.titular))}</div>`);
   if (limpiar(e.nit)) partes.push(`<div class="sub"><b>NIT ${esc(limpiar(e.nit))}</b></div>`);
   for (const t of [e.horario, e.direccion, e.telefono, conResolucion ? e.resolucionDian : ""]) {
     if (limpiar(t)) partes.push(`<div class="sub">${lineas(t)}</div>`);

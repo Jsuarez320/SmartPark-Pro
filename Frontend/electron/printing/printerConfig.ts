@@ -5,7 +5,7 @@ import { limpiar } from "./formato.js";
 import type { CajeroRecibo, PrinterConfig } from "./types.js";
 
 const NOMBRE_ARCHIVO = "printer-config.json";
-export const NOMBRE_PARQUEADERO = "PARQUEADERO LA DOCE CON PRIMERA";
+export const NOMBRE_PARQUEADERO = "PARQUEADERO DOCE CON PRIMERA";
 /** Nombre que traían las configuraciones guardadas antes del cambio de identidad. */
 const NOMBRE_ANTERIOR = "PARQUEADERO SMART PARK";
 
@@ -17,15 +17,19 @@ export const CONFIG_POR_DEFECTO: PrinterConfig = {
   abrirCajon: false,
   encabezado: {
     nombre: NOMBRE_PARQUEADERO,
-    nit: "",
-    horario: "",
-    direccion: "",
-    telefono: "",
+    titular: "ELKIN MENDOZA LOPEZ",
+    nit: "1092529667",
+    horario: "LUNES A VIERNES 7 AM A 7 PM\nSABADOS 7 AM A 2 PM",
+    direccion: "CL 12 # 1 - 62 LA PLAYA",
+    telefono: "320 436 8215",
     resolucionDian: "",
   },
   piePagina: "NO SE RESPONDE POR CASCOS U OBJETOS DEJADOS EN EL VEHÍCULO",
   cajero: null,
 };
+
+/** Todo el texto de la configuración se guarda en mayúsculas (con tildes y ñ: "pérez" → "PÉREZ"). */
+export const mayus = (t: string): string => t.toLocaleUpperCase("es-CO");
 
 function esObjeto(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -77,14 +81,15 @@ export function validarConfig(raw: unknown): PrinterConfig {
     characterSet: cs,
     abrirCajon,
     encabezado: {
-      nombre: texto(encabezado.nombre, "encabezado.nombre", 48, true),
-      nit: texto(encabezado.nit, "encabezado.nit", 48),
-      horario: texto(encabezado.horario, "encabezado.horario", 200),
-      direccion: texto(encabezado.direccion, "encabezado.direccion", 96),
-      telefono: texto(encabezado.telefono, "encabezado.telefono", 48),
-      resolucionDian: texto(encabezado.resolucionDian, "encabezado.resolucionDian", 300),
+      nombre: mayus(texto(encabezado.nombre, "encabezado.nombre", 48, true)),
+      titular: encabezado.titular === undefined ? "" : mayus(texto(encabezado.titular, "encabezado.titular", 48)),
+      nit: mayus(texto(encabezado.nit, "encabezado.nit", 48)),
+      horario: mayus(texto(encabezado.horario, "encabezado.horario", 200)),
+      direccion: mayus(texto(encabezado.direccion, "encabezado.direccion", 96)),
+      telefono: mayus(texto(encabezado.telefono, "encabezado.telefono", 48)),
+      resolucionDian: mayus(texto(encabezado.resolucionDian, "encabezado.resolucionDian", 300)),
     },
-    piePagina: texto(piePagina, "piePagina", 300),
+    piePagina: mayus(texto(piePagina, "piePagina", 300)),
     cajero: validarCajero(cajero),
   };
 }

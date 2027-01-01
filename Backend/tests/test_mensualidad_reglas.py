@@ -190,3 +190,16 @@ def test_media_jornada_sin_definir_cobra_como_jornada_completa():
     v = _version(mensualidad_media_1_dia=Decimal(15000))
     assert valor_periodo(v, "15_dias", "manana") == 90000  # este periodo no tiene precio de media jornada
     assert valor_periodo(_version(), "1_mes", "tarde") == 160000
+
+
+# ------------------------------------------------------------------ mensualidad programada
+def test_una_mensualidad_que_aun_no_empieza_esta_programada():
+    assert estado_mensualidad(date(2027, 2, 11), date(2027, 1, 1), 3, False, fecha_inicio=date(2027, 1, 12)) == "programada"
+
+
+def test_el_dia_de_inicio_deja_de_estar_programada():
+    assert estado_mensualidad(date(2027, 2, 11), date(2027, 1, 12), 3, False, fecha_inicio=date(2027, 1, 12)) == "vigente"
+
+
+def test_sin_fecha_de_inicio_el_estado_no_cambia():
+    assert estado_mensualidad(date(2027, 1, 2), date(2027, 1, 1), 3) == "por_vencer"
