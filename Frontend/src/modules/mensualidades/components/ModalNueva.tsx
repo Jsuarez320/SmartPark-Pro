@@ -17,6 +17,7 @@ import {
   type PeriodoMensualidad,
   type RespuestaMensualidad,
   type TipoVehiculo,
+  precioMensualidad,
 } from "../mensualidades.types";
 
 /** Deja solo lo que admite un celular (números, espacios, + y -), también al pegar. */
@@ -47,7 +48,7 @@ export function ModalNueva({ open, onClose, onCreada }: ModalNuevaProps) {
   const crear = useCrearMensualidad();
   const precios = usePreciosMensualidad();
   const horarios = useHorariosJornada();
-  const precio = precios.data?.[tipo]?.[periodo];
+  const precio = precioMensualidad(precios.data, tipo, periodo, jornada);
 
   const cerrar = () => {
     if (crear.isPending) return;

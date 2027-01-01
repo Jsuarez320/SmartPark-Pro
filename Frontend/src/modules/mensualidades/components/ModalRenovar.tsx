@@ -16,6 +16,7 @@ import {
   type MedioPago,
   type PeriodoMensualidad,
   type RespuestaMensualidad,
+  precioMensualidad,
 } from "../mensualidades.types";
 import { textoDias } from "./EstadoBadge";
 
@@ -50,7 +51,7 @@ export function ModalRenovar({ mensualidad, onClose, onRenovada }: ModalRenovarP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mensualidad?.id]);
 
-  const precio = mensualidad ? precios.data?.[mensualidad.tipoVehiculo]?.[periodo] : undefined;
+  const precio = mensualidad ? precioMensualidad(precios.data, mensualidad.tipoVehiculo, periodo, jornada) : undefined;
 
   const cerrar = () => {
     if (!renovar.isPending && !pendiente.isPending) onClose();

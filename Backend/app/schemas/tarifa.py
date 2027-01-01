@@ -19,6 +19,10 @@ class TarifaIn(CamelModel):
     mensualidad_1_dia: int = Pesos
     mensualidad_15_dias: int = Pesos
     mensualidad_1_mes: int = Pesos
+    # Media jornada (mañana o tarde). None = sin definir: se cobra como jornada completa.
+    mensualidad_media_1_dia: int | None = Field(default=None, gt=0, le=100_000_000)
+    mensualidad_media_15_dias: int | None = Field(default=None, gt=0, le=100_000_000)
+    mensualidad_media_1_mes: int | None = Field(default=None, gt=0, le=100_000_000)
 
 
 class TarifaOut(CamelModel):
@@ -29,6 +33,9 @@ class TarifaOut(CamelModel):
     mensualidad_1_dia: int
     mensualidad_15_dias: int
     mensualidad_1_mes: int
+    mensualidad_media_1_dia: int | None = None
+    mensualidad_media_15_dias: int | None = None
+    mensualidad_media_1_mes: int | None = None
     vigente_desde: datetime
     vigente_hasta: datetime | None
 

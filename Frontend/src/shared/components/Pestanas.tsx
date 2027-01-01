@@ -3,12 +3,14 @@ interface PestanasProps<T extends string> {
   valor: T;
   onChange: (valor: T) => void;
   etiquetaAccesible: string;
+  /** Sin el recuadro que rodea los botones. */
+  sinMarco?: boolean;
 }
 
 /** Pestañas / filtros en píldora, con el mismo estilo del resto de la aplicación. */
-export function Pestanas<T extends string>({ items, valor, onChange, etiquetaAccesible }: PestanasProps<T>) {
+export function Pestanas<T extends string>({ items, valor, onChange, etiquetaAccesible, sinMarco }: PestanasProps<T>) {
   return (
-    <div role="tablist" aria-label={etiquetaAccesible} className="flex flex-wrap gap-1 rounded-lg border border-border bg-background p-1">
+    <div role="tablist" aria-label={etiquetaAccesible} className={`flex flex-wrap gap-1 ${sinMarco ? "" : "rounded-lg border border-border bg-background p-1"}`}>
       {items.map((i) => {
         const activo = i.valor === valor;
         return (

@@ -88,7 +88,22 @@ export interface RespuestaMensualidad {
 }
 
 /** Precios de mensualidad vigentes por tipo de vehículo (para mostrar el total antes de cobrar). */
-export type PreciosMensualidad = Record<TipoVehiculo, Record<PeriodoMensualidad, number>>;
+export type PreciosMensualidad = Record<
+  TipoVehiculo,
+  { completa: Record<PeriodoMensualidad, number>; media: Partial<Record<PeriodoMensualidad, number>> }
+>;
+
+/** Lo que se cobrará: mañana y tarde usan el precio de media jornada; si no está definido, el de jornada completa. */
+export function precioMensualidad(
+  precios: PreciosMensualidad | undefined,
+  tipo: TipoVehiculo,
+  periodo: PeriodoMensualidad,
+  jornada: Jornada,
+): number | undefined {
+  const p = precios?.[tipo];
+  if (!p) return undefined;
+  return (jornada === "completa" ? undefined : p.media[periodo]) ?? p.completa[periodo];
+}
 
 /** Horario de cada jornada ("HH:MM"). La jornada completa no tiene restricción. */
 export interface HorariosJornada {

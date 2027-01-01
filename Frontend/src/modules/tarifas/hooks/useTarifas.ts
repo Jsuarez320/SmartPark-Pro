@@ -6,7 +6,6 @@ import type { ConfiguracionCobro, Festivo, TarifaInput, TipoVehiculo } from "../
 // (nunca importan este módulo): se comunican solo a través de la API y de estas claves de texto.
 const K = {
   vigentes: ["tarifas", "vigentes"] as const,
-  historial: (tipo: TipoVehiculo) => ["tarifas", "historial", tipo] as const,
   configuracion: ["tarifas", "configuracion"] as const,
   festivos: (anio: number) => ["tarifas", "festivos", anio] as const,
 };
@@ -21,10 +20,6 @@ export function useGuardarTarifa() {
     mutationFn: ({ tipo, tarifa }: { tipo: TipoVehiculo; tarifa: TarifaInput }) => servicio.guardarTarifa(tipo, tarifa),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["tarifas"] }),
   });
-}
-
-export function useHistorialTarifa(tipo: TipoVehiculo) {
-  return useQuery({ queryKey: K.historial(tipo), queryFn: () => servicio.obtenerHistorial(tipo) });
 }
 
 export function useConfiguracionCobro() {

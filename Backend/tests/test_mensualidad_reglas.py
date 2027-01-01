@@ -169,3 +169,24 @@ def test_pasada_la_gracia_queda_vencida_aunque_este_pendiente():
 def test_sin_pendiente_el_estado_no_cambia():
     assert estado_mensualidad(date(2026, 11, 30), date(2026, 11, 28), 3) == "por_vencer"
     assert estado_mensualidad(date(2026, 11, 30), date(2026, 11, 10), 3) == "vigente"
+
+
+def _version(**media):
+    return TarifaVersion(
+        id=1, tipo_vehiculo_id=1, valor_hora=Decimal(1), valor_dia=Decimal(1), valor_hora_festivo=Decimal(1),
+        valor_dia_festivo=Decimal(1), mensualidad_1_dia=Decimal(25000), mensualidad_15_dias=Decimal(90000),
+        mensualidad_1_mes=Decimal(160000), nocturna_activa=False, **media,
+    )
+
+
+def test_media_jornada_usa_su_precio_cuando_esta_definido():
+    v = _version(mensualidad_media_1_dia=Decimal(15000), mensualidad_media_1_mes=Decimal(100000))
+    assert valor_periodo(v, "1_dia", "manana") == 15000
+    assert valor_periodo(v, "1_mes", "tarde") == 100000
+    assert valor_periodo(v, "1_mes", "completa") == 160000
+
+
+def test_media_jornada_sin_definir_cobra_como_jornada_completa():
+    v = _version(mensualidad_media_1_dia=Decimal(15000))
+    assert valor_periodo(v, "15_dias", "manana") == 90000  # este periodo no tiene precio de media jornada
+    assert valor_periodo(_version(), "1_mes", "tarde") == 160000

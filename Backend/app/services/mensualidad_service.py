@@ -148,7 +148,7 @@ def _cobrar_periodo(
 ):
     """Inserta el periodo, su pago, el movimiento de caja y el recibo. No hace commit."""
     version = tarifa_service.version_vigente_o_error(db, tipo_vehiculo, ahora)
-    valor = entero(valor_periodo(version, periodo))
+    valor = entero(valor_periodo(version, periodo, jornada))
     fin = calcular_fin(inicio, periodo)
 
     membresia = repo.crear(

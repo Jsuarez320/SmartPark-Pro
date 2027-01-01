@@ -98,9 +98,16 @@ def estado_mensualidad(
     return "vigente"
 
 
-def valor_periodo(version, periodo: str) -> Decimal:
-    """Precio de la mensualidad para el periodo, tomado de una versión de tarifa."""
+def valor_periodo(version, periodo: str, jornada: str = "completa") -> Decimal:
+    """Precio de la mensualidad para el periodo, tomado de una versión de tarifa.
+
+    Mañana y tarde son «media jornada»: usan su precio propio; si no está definido, el de jornada completa."""
     try:
-        return getattr(version, _CAMPO_PRECIO[periodo])
+        campo = _CAMPO_PRECIO[periodo]
     except KeyError:
         raise ValueError(f"Periodo desconocido: {periodo}") from None
+    if jornada != "completa":
+        media = getattr(version, campo.replace("mensualidad_", "mensualidad_media_", 1), None)
+        if media is not None:
+            return media
+    return getattr(version, campo)

@@ -1,6 +1,6 @@
 interface EncabezadoPaginaProps {
   titulo: string;
-  subtitulo: string;
+  subtitulo?: string;
   /** Botón principal, a la derecha del título. */
   accion?: React.ReactNode;
 }
@@ -11,7 +11,7 @@ export function EncabezadoPagina({ titulo, subtitulo, accion }: EncabezadoPagina
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 className="text-2xl font-bold text-text-primary">{titulo}</h1>
-        <p className="mt-1 text-sm text-text-muted">{subtitulo}</p>
+        {subtitulo && <p className="mt-1 text-sm text-text-muted">{subtitulo}</p>}
       </div>
       {accion}
     </div>

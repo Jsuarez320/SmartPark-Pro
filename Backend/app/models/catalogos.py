@@ -37,6 +37,12 @@ class TarifaVersion(Base):
             name="ck_tarifa_versiones_valores",
         ),
         CheckConstraint(
+            "(mensualidad_media_1_dia IS NULL OR mensualidad_media_1_dia > 0) "
+            "AND (mensualidad_media_15_dias IS NULL OR mensualidad_media_15_dias > 0) "
+            "AND (mensualidad_media_1_mes IS NULL OR mensualidad_media_1_mes > 0)",
+            name="ck_tarifa_versiones_media_jornada",
+        ),
+        CheckConstraint(
             "NOT nocturna_activa OR valor_hora_nocturna > 0", name="ck_tarifa_versiones_nocturna"
         ),
         CheckConstraint(
@@ -57,6 +63,10 @@ class TarifaVersion(Base):
     mensualidad_1_dia: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     mensualidad_15_dias: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     mensualidad_1_mes: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    # Media jornada (mañana o tarde). NULL = sin definir: se cobra como jornada completa.
+    mensualidad_media_1_dia: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    mensualidad_media_15_dias: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    mensualidad_media_1_mes: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     nocturna_activa: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     valor_hora_nocturna: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     vigente_desde: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
